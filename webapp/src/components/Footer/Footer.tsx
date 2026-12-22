@@ -24,6 +24,7 @@ export function Footer() {
         <Dialog titleId="privacy-title" title="Privacy" onClose={() => setPanel(null)}>
           <p>You do not need an account, email address, or profile to pin a note.</p>
           <p>The visit count is an approximate tally of website visits. The site uses a privacy-preserving fingerprint to limit spam, duplicate notes, and repeat reactions. Raw IP addresses are not stored.</p>
+          <p>This site uses Google Tag Manager to measure visits and page use.</p>
         </Dialog>
       ) : null}
       {panel === 'fan' ? (

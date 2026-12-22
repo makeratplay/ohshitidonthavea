@@ -6,6 +6,7 @@ import { ApiError } from '../utils/errors';
 import { listPublished, publishedRecord, putContribution } from '../repositories/contribution-repository';
 import { toContribution } from '../models/records';
 import { enforceRateLimit } from '../repositories/rate-limit-repository';
+import { notifyPinnedNote } from './notify-service';
 
 export async function listContributions(sort: BoardSort, cursor: string | undefined): Promise<ListContributionsResponse> {
   const page = await listPublished(sort, cursor, 24);
@@ -37,5 +38,7 @@ export async function createContribution(body: CreateContributionRequest, finger
     normalizedPhrase: normalizePhrase(phrase.phrase),
   });
   await putContribution(record);
-  return toContribution(record);
+  const contribution = toContribution(record);
+  await notifyPinnedNote(contribution);
+  return contribution;
 }

@@ -13,6 +13,7 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch';
 import * as secretsmanager from 'aws-cdk-lib/aws-secretsmanager';
 import * as budgets from 'aws-cdk-lib/aws-budgets';
+import * as ses from 'aws-cdk-lib/aws-ses';
 
 export class ApplicationStack extends cdk.Stack {
   constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -72,10 +73,13 @@ export class ApplicationStack extends cdk.Stack {
     const amplifyOrigin = this.node.tryGetContext('amplifyOrigin');
     if (typeof amplifyOrigin === 'string' && amplifyOrigin.startsWith('https://')) origins.push(amplifyOrigin);
 
+    const notifyEmail = 'hawkinsmlh@gmail.com';
     const sharedEnv = {
       TABLE_NAME: table.tableName,
       FINGERPRINT_SECRET_ARN: fingerprintSecret.secretArn,
       ALLOWED_ORIGINS: origins.join(','),
+      NOTE_NOTIFY_EMAIL: notifyEmail,
+      NOTE_NOTIFY_FROM: notifyEmail,
     };
 
     const makeFn = (name: string, entry: string) => {
@@ -102,6 +106,8 @@ export class ApplicationStack extends cdk.Stack {
     };
 
     const contributionsFn = makeFn('contributions', '../src/handlers/contributions/index.ts');
+    const notifyIdentity = ses.EmailIdentity.fromEmailIdentityName(this, 'NotifyIdentity', notifyEmail);
+    notifyIdentity.grantSendEmail(contributionsFn);
     const reactionsFn = makeFn('reactions', '../src/handlers/reactions/index.ts');
     const reportsFn = makeFn('reports', '../src/handlers/reports/index.ts');
     const statisticsFn = makeFn('statistics', '../src/handlers/statistics/index.ts');
