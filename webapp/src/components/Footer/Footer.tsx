@@ -37,6 +37,12 @@ export function Footer() {
         <Dialog titleId="fan-title" title="Unofficial fan-created project" onClose={() => setPanel(null)}>
           <p>This website is an unofficial fan-created project inspired by a disclaimer in an Acme Supply Co. video.</p>
           <p>Acme Supply Co. did not create, endorse, or operate this website.</p>
+          <p>
+            Acme Supply Co. on YouTube:{' '}
+            <a href="https://www.youtube.com/@acmesupplyco./videos" rel="noreferrer">
+              youtube.com/@acmesupplyco
+            </a>
+          </p>
         </Dialog>
       ) : null}
     </footer>
