@@ -1,6 +1,6 @@
 # Oh shit, I don't have a…
 
-A public corkboard for the moment you realize the job is missing the thing you needed. Visitors pin a short note, react, and report anything that does not belong. Moderators sign in separately.
+A workshop wall for the moment you realize the job is missing the thing you needed. Visitors pin a short note, react, and report anything that does not belong. Moderators sign in separately.
 
 The live site is planned for [https://ohshitidonthavea.com](https://ohshitidonthavea.com). Production AWS resources are not created until the visual design has been reviewed. Local development uses sample notes in the browser.
 

@@ -1,18 +1,35 @@
-export function OriginStory() {
+import { Dialog } from '../Dialog/Dialog';
+
+export function OriginStory({ onClose }: { onClose: () => void }) {
   return (
-    <section className="origin" aria-labelledby="origin-title">
-      <p className="eyebrow">Why the wall is here</p>
-      <h2 id="origin-title">It started as a sentence, not a site.</h2>
-      <p>
-        Someone reached for the thing the job needed, found the empty hook, and said it out loud.
-        The rest of the sentence changed every time. A hex key. A charged battery. A bungee cord
-        that stayed by the door. The board keeps those sentences where other people can find them,
-        laugh, and admit they are missing the same thing.
-      </p>
-      <p>
-        Notes are short on purpose. No links, no phone numbers, no pile-on. If a note does not
-        belong, report it. A moderator can take it down.
-      </p>
-    </section>
+    <Dialog titleId="origin-title" title="Why does this website exist?" onClose={onClose}>
+      <div className="origin-copy">
+        <p>I was watching an Acme Supply Co. video when I decided to pause and actually read the disclaimer.</p>
+        <p>Buried in the fine print was a website address: ohshitidonthavea.com.</p>
+        <p>Naturally, I typed it into my browser. Nothing happened.</p>
+        <p>Then I discovered that nobody had registered the domain.</p>
+        <p>So I did.</p>
+        <p>
+          Rather than let a perfectly good domain name go to waste, I decided to create a place where makers,
+          DIYers, and people with questionable project management skills could share the things they&apos;re
+          inevitably missing.
+        </p>
+        <p>Enjoy the wall. Leave a note. Get back to your project.</p>
+        <p className="origin-signoff">
+          Michael
+          <br />
+          Maker at Play
+        </p>
+        <p>
+          Acme Supply Co. on YouTube:{' '}
+          <a href="https://www.youtube.com/@acmesupplyco./videos" rel="noreferrer">
+            youtube.com/@acmesupplyco
+          </a>
+        </p>
+        <p className="fine-print">
+          This is an unofficial fan-created project. Acme Supply Co. did not create, endorse, or operate this website.
+        </p>
+      </div>
+    </Dialog>
   );
 }

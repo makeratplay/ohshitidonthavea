@@ -6,13 +6,17 @@ export function useBoard(sort: BoardSort) {
   const [items, setItems] = useState<Contribution[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState('');
+  const [nextCursor, setNextCursor] = useState<string | undefined>();
+  const [loadingMore, setLoadingMore] = useState(false);
 
   const reload = useCallback(async () => {
     setStatus('loading');
     setError('');
+    setNextCursor(undefined);
     try {
       const page = await listContributions(sort);
       setItems(page.items);
+      setNextCursor(page.nextCursor);
       setStatus('ready');
     } catch (err) {
       setStatus('error');
@@ -24,6 +28,23 @@ export function useBoard(sort: BoardSort) {
     void reload();
   }, [reload]);
 
+  const loadMore = async () => {
+    if (!nextCursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await listContributions(sort, nextCursor);
+      setItems((current) => {
+        const seen = new Set(current.map((item) => item.id));
+        return [...current, ...page.items.filter((item) => !seen.has(item.id))];
+      });
+      setNextCursor(page.nextCursor);
+    } catch (err) {
+      setError(err instanceof ApiRequestError ? err.message : 'More notes did not load.');
+    } finally {
+      setLoadingMore(false);
+    }
+  };
+
   const replace = (contribution: Contribution) => {
     setItems((current) => current.map((item) => (item.id === contribution.id ? { ...item, ...contribution } : item)));
   };
@@ -32,5 +53,5 @@ export function useBoard(sort: BoardSort) {
     setItems((current) => [contribution, ...current.filter((item) => item.id !== contribution.id)]);
   };
 
-  return { items, status, error, reload, replace, prepend };
+  return { items, status, error, nextCursor, loadingMore, reload, loadMore, replace, prepend };
 }
