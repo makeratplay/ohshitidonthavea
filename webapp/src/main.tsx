@@ -1,0 +1,13 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import '@fontsource/fraunces/600.css';
+import '@fontsource/caveat/600.css';
+import '@fontsource/source-sans-3/400.css';
+import '@fontsource/source-sans-3/600.css';
+import './styles/site.css';
+import { HomePage } from './pages/HomePage';
+import { AdminPage } from './pages/AdminPage';
+
+const page = window.location.pathname.startsWith('/admin') ? <AdminPage /> : <HomePage />;
+
+createRoot(document.getElementById('root')!).render(<StrictMode>{page}</StrictMode>);

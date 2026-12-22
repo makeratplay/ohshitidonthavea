@@ -1,0 +1,25 @@
+version: 1
+applications:
+  - appRoot: webapp
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm ci
+        build:
+          commands:
+            - npm run build
+      artifacts:
+        baseDirectory: dist
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*
+customRules:
+  - source: 'https://www.ohshitidonthavea.com'
+    target: 'https://ohshitidonthavea.com'
+    status: '301'
+  - source: '</^[^.]+$|\.(?!(css|gif|ico|jpg|jpeg|js|png|txt|svg|woff|woff2|ttf|map|json|webp)$)([^.]+$)/>'
+    target: '/index.html'
+    status: '200'
