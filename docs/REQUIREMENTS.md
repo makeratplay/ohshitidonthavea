@@ -44,7 +44,7 @@ The site is a public corkboard. Each note finishes the sentence "Oh shit, I don'
 
 - Public writes are rate limited.
 - Visitor identity for duplicates, reactions, reports, and rate limits is an HMAC of IP and user agent. The salt lives in Secrets Manager. Raw IP addresses are not stored.
-- State-changing requests that send `Sec-Fetch-Site` with a value other than `same-origin` or `none` are refused. A missing header is allowed.
+- State-changing requests from the Amplify site or the custom domain are allowed. Other cross-site writes are refused. A missing `Sec-Fetch-Site` header is allowed.
 - Admin routes require a Cognito JWT.
 - Production DynamoDB tables use deletion protection and a retain policy.
 

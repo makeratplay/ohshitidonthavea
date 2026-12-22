@@ -8,7 +8,10 @@ import './verify-aws-account';
 const TABLE = 'ohshitidonthavea-board';
 
 async function main() {
-  const db = DynamoDBDocumentClient.from(new DynamoDBClient({ credentials: fromIni({ profile: 'makeratplay' }) }));
+  const db = DynamoDBDocumentClient.from(new DynamoDBClient({
+    region: process.env.EXPECTED_AWS_REGION || 'us-east-1',
+    credentials: fromIni({ profile: 'makeratplay' }),
+  }));
   let written = 0;
   for (const note of SEED_NOTES) {
     const existing = await db.send(new GetCommand({ TableName: TABLE, Key: { pk: `CONTRIB#${note.id}`, sk: 'META' } }));

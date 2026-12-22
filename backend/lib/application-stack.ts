@@ -63,9 +63,19 @@ export class ApplicationStack extends cdk.Stack {
       preventUserExistenceErrors: true,
     });
 
+    const origins = [
+      'https://ohshitidonthavea.com',
+      'https://www.ohshitidonthavea.com',
+      'http://127.0.0.1:5173',
+      'http://localhost:5173',
+    ];
+    const amplifyOrigin = this.node.tryGetContext('amplifyOrigin');
+    if (typeof amplifyOrigin === 'string' && amplifyOrigin.startsWith('https://')) origins.push(amplifyOrigin);
+
     const sharedEnv = {
       TABLE_NAME: table.tableName,
       FINGERPRINT_SECRET_ARN: fingerprintSecret.secretArn,
+      ALLOWED_ORIGINS: origins.join(','),
     };
 
     const makeFn = (name: string, entry: string) => {
@@ -96,15 +106,6 @@ export class ApplicationStack extends cdk.Stack {
     const reportsFn = makeFn('reports', '../src/handlers/reports/index.ts');
     const statisticsFn = makeFn('statistics', '../src/handlers/statistics/index.ts');
     const adminFn = makeFn('admin', '../src/handlers/admin/index.ts');
-
-    const origins = [
-      'https://ohshitidonthavea.com',
-      'https://www.ohshitidonthavea.com',
-      'http://127.0.0.1:5173',
-      'http://localhost:5173',
-    ];
-    const amplifyOrigin = this.node.tryGetContext('amplifyOrigin');
-    if (typeof amplifyOrigin === 'string' && amplifyOrigin.startsWith('https://')) origins.push(amplifyOrigin);
 
     const api = new apigw.HttpApi(this, 'HttpApi', {
       apiName: 'ohshitidonthavea-api',

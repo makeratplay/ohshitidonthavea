@@ -29,10 +29,18 @@ function aws(args: string[]): string {
   return execFileSync('aws', [...args, '--profile', PROFILE], { encoding: 'utf8' }).trim();
 }
 
+function configuredRegion(): string {
+  try {
+    return aws(['configure', 'get', 'region']);
+  } catch {
+    return '';
+  }
+}
+
 const expected = readExpected();
 const identity = JSON.parse(aws(['sts', 'get-caller-identity', '--output', 'json'])) as { Account: string; Arn: string };
-const configuredRegion = aws(['configure', 'get', 'region']);
-const region = configuredRegion || process.env.AWS_REGION || process.env.CDK_DEFAULT_REGION || DEFAULT_REGION;
+const profileRegion = configuredRegion();
+const region = profileRegion || process.env.AWS_REGION || process.env.CDK_DEFAULT_REGION || DEFAULT_REGION;
 
 if (identity.Account !== expected.accountId) {
   throw new Error(`Refusing to continue. Profile ${PROFILE} is account ${identity.Account}, expected ${expected.accountId}.`);
@@ -45,6 +53,6 @@ console.log(JSON.stringify({
   profile: PROFILE,
   account: identity.Account,
   region,
-  configuredRegion: configuredRegion || null,
+  configuredRegion: profileRegion || null,
   arn: identity.Arn,
 }));

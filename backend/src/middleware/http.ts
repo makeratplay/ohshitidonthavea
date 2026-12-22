@@ -4,13 +4,22 @@ import { log } from '../utils/log';
 
 const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
+function allowedOrigins(): string[] {
+  return (process.env.ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
 export function assertSameSiteWrite(event: APIGatewayProxyEventV2): void {
   const method = event.requestContext.http.method.toUpperCase();
   if (!WRITE_METHODS.has(method)) return;
   const site = header(event, 'sec-fetch-site');
-  if (site && site !== 'same-origin' && site !== 'none') {
-    throw new ApiError(403, 'cross_site', 'This request did not come from the board.');
-  }
+  if (!site || site === 'same-origin' || site === 'none') return;
+  // Amplify Hosting and the HTTP API are different origins, so browsers send cross-site.
+  const origin = header(event, 'origin');
+  if (site === 'cross-site' && origin && allowedOrigins().includes(origin)) return;
+  throw new ApiError(403, 'cross_site', 'This request did not come from the board.');
 }
 
 export function header(event: APIGatewayProxyEventV2, name: string): string | undefined {
