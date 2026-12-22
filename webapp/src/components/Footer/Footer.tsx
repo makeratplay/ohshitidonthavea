@@ -3,7 +3,7 @@ import { Dialog } from '../Dialog/Dialog';
 import { apiMode } from '../../services/config';
 
 export function Footer() {
-  const [panel, setPanel] = useState<'guidelines' | 'privacy' | 'fan' | null>(null);
+  const [panel, setPanel] = useState<'privacy' | 'fan' | null>(null);
 
   return (
     <footer className="footer">
@@ -13,7 +13,6 @@ export function Footer() {
       </a>
       <p>The missing tool was a website. Apparently.</p>
       <p className="footer-links">
-        <button type="button" className="text-button" onClick={() => setPanel('guidelines')}>Community guidelines</button>
         <button type="button" className="text-button" onClick={() => setPanel('privacy')}>Privacy</button>
         <button type="button" className="text-button" onClick={() => setPanel('fan')}>Unofficial fan-project disclaimer</button>
       </p>
@@ -21,12 +20,6 @@ export function Footer() {
         <a href="/admin">Moderator desk</a>
         {apiMode() === 'mock' ? <span> · Sample board, saved in this browser</span> : null}
       </p>
-      {panel === 'guidelines' ? (
-        <Dialog titleId="guidelines-title" title="Community guidelines" onClose={() => setPanel(null)}>
-          <p>Keep it funny. Keep it respectful.</p>
-          <p>Notes are short on purpose. Leave links, email addresses, and phone numbers off the wall.</p>
-        </Dialog>
-      ) : null}
       {panel === 'privacy' ? (
         <Dialog titleId="privacy-title" title="Privacy" onClose={() => setPanel(null)}>
           <p>You do not need an account, email address, or profile to pin a note.</p>

@@ -12,7 +12,7 @@ import type {
 } from '@shared/types';
 import { normalizePhrase, validateAuthorName, validatePhrase, validateReportDetail, validateStory } from '@shared/validation';
 
-const STORE_KEY = 'ohshitidonthavea.mock.v2';
+const STORE_KEY = 'ohshitidonthavea.mock.v4';
 const PAGE_SIZE = 24;
 
 interface StoredReport {
@@ -67,7 +67,7 @@ function generatedNotes(count: number): Contribution[] {
   return Array.from({ length: count }, (_, index) => publishedNote({
     id: `review-${index + 1}`,
     phrase: `${phrases[index % phrases.length]} ${index + 1}`,
-    authorName: index % 2 === 0 ? 'Michael' : 'Maker at Play',
+    authorName: index % 2 === 0 ? 'Sam' : 'Jordan',
     createdAt: new Date(Date.UTC(2026, 11, 21, 20, 0, 0) - index * 3_600_000).toISOString(),
     reactions: { same: 0, oof: 0, ha: 0 },
   }));
@@ -78,14 +78,14 @@ function edgeNotes(): Contribution[] {
     publishedNote({
       id: 'edge-short',
       phrase: 'ok',
-      authorName: 'Michael',
+      authorName: 'Sam',
       createdAt: '2026-12-21T22:00:00.000Z',
       reactions: { same: 0, oof: 0, ha: 0 },
     }),
     publishedNote({
       id: 'edge-long',
       phrase: 'the one specific adapter that only this machine uses',
-      authorName: 'Maker at Play',
+      authorName: 'Casey',
       createdAt: '2026-12-21T21:00:00.000Z',
       reactions: { same: 0, oof: 0, ha: 0 },
     }),
@@ -100,7 +100,7 @@ function edgeNotes(): Contribution[] {
       id: 'edge-story',
       phrase: 'context I did not ask for',
       story: 'The drawer was labeled. The label was a suggestion. The thing I needed had already left with someone who also needed it.',
-      authorName: 'Michael',
+      authorName: 'Riley',
       createdAt: '2026-12-21T19:00:00.000Z',
       reactions: { same: 0, oof: 0, ha: 0 },
     }),
@@ -317,6 +317,8 @@ export function resetMockBoard(): void {
   reviewStore = null;
   localStorage.removeItem(STORE_KEY);
   localStorage.removeItem('ohshitidonthavea.mock.v1');
+  localStorage.removeItem('ohshitidonthavea.mock.v2');
+  localStorage.removeItem('ohshitidonthavea.mock.v3');
 }
 
 export function reviewWantsPending(): boolean {
