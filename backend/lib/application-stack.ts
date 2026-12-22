@@ -80,38 +80,30 @@ export class ApplicationStack extends cdk.Stack {
       ALLOWED_ORIGINS: origins.join(','),
       NOTE_NOTIFY_EMAIL: notifyEmail,
       NOTE_NOTIFY_FROM: notifyEmail,
+      SITE_URL: 'https://ohshitidonthavea.com',
     };
 
-    const makeFn = (name: string, entry: string) => {
-      const fn = new nodejs.NodejsFunction(this, name, {
-        functionName: `ohshitidonthavea-${name}`,
-        entry: path.join(__dirname, entry),
-        runtime: lambda.Runtime.NODEJS_24_X,
-        timeout: cdk.Duration.seconds(10),
-        memorySize: 256,
-        environment: sharedEnv,
-        bundling: { minify: true, sourceMap: false },
-        logRetention: logs.RetentionDays.ONE_MONTH,
-      });
-      table.grantReadWriteData(fn);
-      fingerprintSecret.grantRead(fn);
-      new cloudwatch.Alarm(this, `${name}Errors`, {
-        alarmName: `ohshitidonthavea-${name}-errors`,
-        metric: fn.metricErrors({ period: cdk.Duration.minutes(5) }),
-        threshold: 5,
-        evaluationPeriods: 1,
-        treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
-      });
-      return fn;
-    };
-
-    const contributionsFn = makeFn('contributions', '../src/handlers/contributions/index.ts');
+    const apiFn = new nodejs.NodejsFunction(this, 'api', {
+      functionName: 'ohshitidonthavea-handler',
+      entry: path.join(__dirname, '../src/handlers/api/index.ts'),
+      runtime: lambda.Runtime.NODEJS_24_X,
+      timeout: cdk.Duration.seconds(10),
+      memorySize: 256,
+      environment: sharedEnv,
+      bundling: { minify: true, sourceMap: false },
+      logRetention: logs.RetentionDays.ONE_MONTH,
+    });
+    table.grantReadWriteData(apiFn);
+    fingerprintSecret.grantRead(apiFn);
     const notifyIdentity = ses.EmailIdentity.fromEmailIdentityName(this, 'NotifyIdentity', notifyEmail);
-    notifyIdentity.grantSendEmail(contributionsFn);
-    const reactionsFn = makeFn('reactions', '../src/handlers/reactions/index.ts');
-    const reportsFn = makeFn('reports', '../src/handlers/reports/index.ts');
-    const statisticsFn = makeFn('statistics', '../src/handlers/statistics/index.ts');
-    const adminFn = makeFn('admin', '../src/handlers/admin/index.ts');
+    notifyIdentity.grantSendEmail(apiFn);
+    new cloudwatch.Alarm(this, 'apiErrors', {
+      alarmName: 'ohshitidonthavea-api-errors',
+      metric: apiFn.metricErrors({ period: cdk.Duration.minutes(5) }),
+      threshold: 5,
+      evaluationPeriods: 1,
+      treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+    });
 
     const api = new apigw.HttpApi(this, 'HttpApi', {
       apiName: 'ohshitidonthavea-api',
@@ -126,13 +118,15 @@ export class ApplicationStack extends cdk.Stack {
       userPoolClients: [userPoolClient],
     });
 
-    api.addRoutes({ path: '/contributions', methods: [apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration: new integrations.HttpLambdaIntegration('Contributions', contributionsFn) });
-    api.addRoutes({ path: '/contributions/{id}/reactions', methods: [apigw.HttpMethod.POST], integration: new integrations.HttpLambdaIntegration('Reactions', reactionsFn) });
-    api.addRoutes({ path: '/contributions/{id}/reports', methods: [apigw.HttpMethod.POST], integration: new integrations.HttpLambdaIntegration('Reports', reportsFn) });
-    api.addRoutes({ path: '/statistics', methods: [apigw.HttpMethod.GET], integration: new integrations.HttpLambdaIntegration('StatisticsRead', statisticsFn) });
-    api.addRoutes({ path: '/statistics/visits', methods: [apigw.HttpMethod.POST], integration: new integrations.HttpLambdaIntegration('StatisticsVisit', statisticsFn) });
-    api.addRoutes({ path: '/admin/reports', methods: [apigw.HttpMethod.GET], integration: new integrations.HttpLambdaIntegration('AdminReports', adminFn), authorizer: jwt });
-    api.addRoutes({ path: '/admin/contributions/{id}/decision', methods: [apigw.HttpMethod.POST], integration: new integrations.HttpLambdaIntegration('AdminDecision', adminFn), authorizer: jwt });
+    const apiIntegration = new integrations.HttpLambdaIntegration('Api', apiFn);
+    api.addRoutes({ path: '/contributions', methods: [apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration: apiIntegration });
+    api.addRoutes({ path: '/contributions/{id}/reactions', methods: [apigw.HttpMethod.POST], integration: apiIntegration });
+    api.addRoutes({ path: '/contributions/{id}/reports', methods: [apigw.HttpMethod.POST], integration: apiIntegration });
+    api.addRoutes({ path: '/contributions/{id}/removal', methods: [apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration: apiIntegration });
+    api.addRoutes({ path: '/statistics', methods: [apigw.HttpMethod.GET], integration: apiIntegration });
+    api.addRoutes({ path: '/statistics/visits', methods: [apigw.HttpMethod.POST], integration: apiIntegration });
+    api.addRoutes({ path: '/admin/reports', methods: [apigw.HttpMethod.GET], integration: apiIntegration, authorizer: jwt });
+    api.addRoutes({ path: '/admin/contributions/{id}/decision', methods: [apigw.HttpMethod.POST], integration: apiIntegration, authorizer: jwt });
 
     const stage = api.defaultStage?.node.defaultChild as apigw.CfnStage | undefined;
     if (stage) {

@@ -15,7 +15,9 @@ import {
   mockCreate,
   mockList,
   mockModerate,
+  mockPreviewRemoval,
   mockReact,
+  mockRemoveNote,
   mockReport,
   mockReports,
   mockStatistics,
@@ -90,6 +92,22 @@ export async function moderateContribution(id: string, decision: ModerationDecis
   const data = await request<{ contribution: Contribution }>(`/admin/contributions/${id}/decision`, {
     method: 'POST',
     body: JSON.stringify({ decision }),
+  });
+  return data.contribution;
+}
+
+export async function previewRemoval(id: string, token: string): Promise<Contribution> {
+  if (apiMode() === 'mock') return mockPreviewRemoval(id, token);
+  const params = new URLSearchParams({ token });
+  const data = await request<{ contribution: Contribution }>(`/contributions/${id}/removal?${params.toString()}`);
+  return data.contribution;
+}
+
+export async function removeNote(id: string, token: string): Promise<Contribution> {
+  if (apiMode() === 'mock') return mockRemoveNote(id, token);
+  const data = await request<{ contribution: Contribution }>(`/contributions/${id}/removal`, {
+    method: 'POST',
+    body: JSON.stringify({ token }),
   });
   return data.contribution;
 }

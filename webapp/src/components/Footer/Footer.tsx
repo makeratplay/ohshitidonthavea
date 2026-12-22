@@ -16,10 +16,7 @@ export function Footer() {
         <button type="button" className="text-button" onClick={() => setPanel('privacy')}>Privacy</button>
         <button type="button" className="text-button" onClick={() => setPanel('fan')}>Unofficial fan-project disclaimer</button>
       </p>
-      <p className="footer-quiet">
-        <a href="/admin">Moderator desk</a>
-        {apiMode() === 'mock' ? <span> · Sample board, saved in this browser</span> : null}
-      </p>
+      {apiMode() === 'mock' ? <p className="footer-quiet">Sample board, saved in this browser</p> : null}
       {panel === 'privacy' ? (
         <Dialog titleId="privacy-title" title="Privacy" onClose={() => setPanel(null)}>
           <p>You do not need an account, email address, or profile to pin a note.</p>

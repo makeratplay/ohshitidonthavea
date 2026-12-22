@@ -13,7 +13,7 @@ The site is a public corkboard. Each note finishes the sentence "Oh shit, I don'
 - Reactions are Same, Oof, and Ha. A browser can leave each reaction once per note.
 - The same missing thing cannot be pinned twice. Phrases are compared after case and punctuation are ignored.
 - A visit is counted once per browser per UTC day.
-- The origin story explains the wall. The footer links to the moderator desk.
+- The origin story explains the wall. The footer does not link to the moderator desk.
 
 ## Notes
 
@@ -31,6 +31,7 @@ The site is a public corkboard. Each note finishes the sentence "Oh shit, I don'
 - Three reports hide the note until a moderator decides.
 - Moderators sign in with Amazon Cognito. Self-signup is off.
 - A moderator can keep a note or take it down.
+- When a note is pinned, the notify email includes a signed link to a page that can take that note down. Opening the link does not remove the note until Take it down is clicked.
 
 ## Visual
 

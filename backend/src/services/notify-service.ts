@@ -1,10 +1,12 @@
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 import type { Contribution } from '../../../shared/types';
+import { fingerprintSalt } from '../utils/fingerprint';
+import { removalPageUrl, removalToken } from '../utils/removal-token';
 import { log } from '../utils/log';
 
 const ses = new SESv2Client({});
 
-export function pinnedNoteEmail(note: Contribution): { subject: string; body: string } {
+export function pinnedNoteEmail(note: Contribution, removeUrl?: string): { subject: string; text: string; html: string } {
   const lines = [
     'Someone pinned a note on ohshitidonthavea.com.',
     '',
@@ -16,9 +18,25 @@ export function pinnedNoteEmail(note: Contribution): { subject: string; body: st
   if (note.story) {
     lines.splice(3, 0, `Context: ${note.story}`);
   }
+  if (removeUrl) {
+    lines.push('', 'Remove this note:', removeUrl);
+  }
+
+  const htmlParts = [
+    '<p>Someone pinned a note on ohshitidonthavea.com.</p>',
+    `<p>Oh shit, I don't have a ${escapeHtml(note.phrase)}</p>`,
+    `<p>Name: ${escapeHtml(note.authorName)}</p>`,
+  ];
+  if (note.story) htmlParts.push(`<p>Context: ${escapeHtml(note.story)}</p>`);
+  htmlParts.push(`<p>Pinned: ${escapeHtml(note.createdAt)}</p>`);
+  if (removeUrl) {
+    htmlParts.push(`<p><a href="${escapeHtml(removeUrl)}">Open the page to remove this note</a></p>`);
+  }
+
   return {
     subject: `New note: ${note.phrase}`,
-    body: lines.join('\n'),
+    text: lines.join('\n'),
+    html: htmlParts.join(''),
   };
 }
 
@@ -27,7 +45,18 @@ export async function notifyPinnedNote(note: Contribution): Promise<void> {
   const from = process.env.NOTE_NOTIFY_FROM?.trim();
   if (!to || !from) return;
 
-  const email = pinnedNoteEmail(note);
+  let removeUrl: string | undefined;
+  try {
+    const salt = await fingerprintSalt();
+    removeUrl = removalPageUrl(note.id, removalToken(note.id, salt));
+  } catch (error) {
+    log('error', 'note removal link failed', {
+      id: note.id,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+
+  const email = pinnedNoteEmail(note, removeUrl);
   try {
     await ses.send(new SendEmailCommand({
       FromEmailAddress: from,
@@ -35,7 +64,10 @@ export async function notifyPinnedNote(note: Contribution): Promise<void> {
       Content: {
         Simple: {
           Subject: { Data: email.subject, Charset: 'UTF-8' },
-          Body: { Text: { Data: email.body, Charset: 'UTF-8' } },
+          Body: {
+            Text: { Data: email.text, Charset: 'UTF-8' },
+            Html: { Data: email.html, Charset: 'UTF-8' },
+          },
         },
       },
     }));
@@ -45,4 +77,12 @@ export async function notifyPinnedNote(note: Contribution): Promise<void> {
       error: error instanceof Error ? error.message : String(error),
     });
   }
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }

@@ -313,6 +313,29 @@ export async function mockModerate(id: string, decision: 'keep' | 'remove'): Pro
   return item;
 }
 
+function assertMockRemovalToken(token: string): void {
+  if (!token) throw new ApiRequestError(403, 'invalid_token', 'That removal link is not valid.');
+}
+
+export async function mockPreviewRemoval(id: string, token: string): Promise<Contribution> {
+  await delay();
+  assertMockRemovalToken(token);
+  const item = readStore().contributions.find((note) => note.id === id);
+  if (!item) throw new ApiRequestError(404, 'not_found', 'That note is not on the board.');
+  return item;
+}
+
+export async function mockRemoveNote(id: string, token: string): Promise<Contribution> {
+  await delay();
+  assertMockRemovalToken(token);
+  const store = readStore();
+  const item = store.contributions.find((note) => note.id === id);
+  if (!item) throw new ApiRequestError(404, 'not_found', 'That note is not on the board.');
+  item.status = 'removed';
+  writeStore(store);
+  return item;
+}
+
 export function resetMockBoard(): void {
   reviewStore = null;
   localStorage.removeItem(STORE_KEY);

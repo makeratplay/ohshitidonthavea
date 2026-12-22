@@ -9,7 +9,9 @@ import '@fontsource/source-sans-3/600.css';
 import './styles/site.css';
 import { HomePage } from './pages/HomePage';
 import { AdminPage } from './pages/AdminPage';
+import { RemovePage } from './pages/RemovePage';
 
-const page = window.location.pathname.startsWith('/admin') ? <AdminPage /> : <HomePage />;
+const path = window.location.pathname;
+const page = path.startsWith('/admin') ? <AdminPage /> : path.startsWith('/remove') ? <RemovePage /> : <HomePage />;
 
 createRoot(document.getElementById('root')!).render(<StrictMode>{page}</StrictMode>);

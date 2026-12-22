@@ -29,7 +29,7 @@ No AWS resource for this project was created or changed.
 ```text
 Browser (Amplify Hosting)
   -> HTTP API
-    -> Lambda: contributions, reactions, reports, statistics, admin
+    -> Lambda: one board handler for every API route
       -> DynamoDB table ohshitidonthavea-board
       -> Secrets Manager salt for visitor fingerprints
 Moderator browser
