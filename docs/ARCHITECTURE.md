@@ -67,4 +67,4 @@ The web app calls one client module. `VITE_API_MODE=mock` uses sample notes in t
 
 ## Runtime note
 
-Lambda functions use `NODEJS_20_X`. CDK may warn that `nodejs20.x` is deprecated. The runtime stays on 20 until the first deploy review. That deprecation is the reason to revisit the runtime before creation is disabled.
+Lambda functions use `NODEJS_24_X`.

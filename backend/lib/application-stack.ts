@@ -86,7 +86,7 @@ export class ApplicationStack extends cdk.Stack {
       const fn = new nodejs.NodejsFunction(this, name, {
         functionName: `ohshitidonthavea-${name}`,
         entry: path.join(__dirname, entry),
-        runtime: lambda.Runtime.NODEJS_20_X,
+        runtime: lambda.Runtime.NODEJS_24_X,
         timeout: cdk.Duration.seconds(10),
         memorySize: 256,
         environment: sharedEnv,
