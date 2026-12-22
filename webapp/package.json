@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@fontsource/caveat": "^5.1.1",
-    "@fontsource/fraunces": "^5.1.1",
+    "@fontsource/oswald": "^5.3.1",
     "@fontsource/source-sans-3": "^5.1.1",
     "amazon-cognito-identity-js": "^6.3.12",
     "ohshitidonthavea": "file:..",

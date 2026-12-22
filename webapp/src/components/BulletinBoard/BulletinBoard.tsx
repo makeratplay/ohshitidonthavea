@@ -1,56 +1,90 @@
-import { useMemo, useState } from 'react';
-import type { BoardSort, Contribution, ReactionKind } from '@shared/types';
+import type { ReactNode } from 'react';
+import type { Contribution, ReactionKind } from '@shared/types';
 import { NoteCard } from '../NoteCard/NoteCard';
+
+export type BoardOrder = 'latest' | 'relatable' | 'shuffle';
 
 export function BulletinBoard({
   items,
   status,
   error,
-  sort,
-  onSort,
+  order,
+  publishedCount,
+  visitNote,
+  hasMore,
+  loadingMore,
+  highlightId,
+  composer,
+  onOrder,
   onRetry,
+  onLoadMore,
   onReact,
-  onReport,
 }: {
   items: Contribution[];
   status: 'loading' | 'ready' | 'error';
   error: string;
-  sort: BoardSort;
-  onSort: (sort: BoardSort) => void;
+  order: BoardOrder;
+  publishedCount: number | null;
+  visitNote: ReactNode;
+  hasMore: boolean;
+  loadingMore: boolean;
+  highlightId: string | null;
+  composer: ReactNode;
+  onOrder: (order: BoardOrder) => void;
   onRetry: () => void;
+  onLoadMore: () => void;
   onReact: (id: string, kind: ReactionKind) => void;
-  onReport: (note: Contribution) => void;
 }) {
-  const [shuffled, setShuffled] = useState(false);
-  const visible = useMemo(() => {
-    if (!shuffled) return items;
-    return [...items].sort((a, b) => a.id.localeCompare(b.id) * (a.phrase.length % 2 === 0 ? 1 : -1));
-  }, [items, shuffled]);
-
   return (
     <section className="board-wrap" aria-labelledby="board-title">
       <div className="board-toolbar">
-        <h2 id="board-title">The board</h2>
+        <div>
+          <h2 id="board-title">The Wall of Missing Things</h2>
+          <p className="note-count">
+            {publishedCount === null ? 'Counting the notes…' : `${publishedCount.toLocaleString()} notes pinned`}
+          </p>
+          {visitNote}
+        </div>
         <div className="sorts" role="tablist" aria-label="Sort notes">
-          <button type="button" role="tab" aria-selected={sort === 'new' && !shuffled} onClick={() => { setShuffled(false); onSort('new'); }}>Latest</button>
-          <button type="button" role="tab" aria-selected={sort === 'top' && !shuffled} onClick={() => { setShuffled(false); onSort('top'); }}>Loudest</button>
-          <button type="button" role="tab" aria-selected={shuffled} onClick={() => setShuffled(true)}>Shuffle</button>
+          <button type="button" role="tab" aria-selected={order === 'latest'} onClick={() => onOrder('latest')}>Latest</button>
+          <button type="button" role="tab" aria-selected={order === 'relatable'} onClick={() => onOrder('relatable')}>Most Relatable</button>
+          <button type="button" role="tab" aria-selected={order === 'shuffle'} onClick={() => onOrder('shuffle')}>Shuffle</button>
         </div>
       </div>
       <div className="board">
-        {status === 'loading' ? <p className="board-status">Reading the notes…</p> : null}
-        {status === 'error' ? (
-          <div className="board-status">
-            <p>{error}</p>
-            <button type="button" className="button" onClick={onRetry}>Try the board again</button>
+        <div className="board-notes">
+          {composer}
+          {status === 'loading' ? (
+            <>
+              <p className="board-status">Reading the notes…</p>
+              {Array.from({ length: 3 }, (_, index) => <div key={index} className="note skeleton" aria-hidden="true" />)}
+            </>
+          ) : null}
+          {status === 'error' ? (
+            <div className="board-status">
+              <p>{error}</p>
+              <button type="button" className="button" onClick={onRetry}>Try the board again</button>
+            </div>
+          ) : null}
+          {status === 'ready' && items.length === 0 ? (
+            <p className="board-status">The wall is bare. Your note can be the first one that isn&apos;t blank.</p>
+          ) : null}
+          {status === 'ready' ? items.map((note) => (
+            <NoteCard
+              key={note.id}
+              note={note}
+              highlighted={note.id === highlightId}
+              onReact={onReact}
+            />
+          )) : null}
+        </div>
+        {status === 'ready' && hasMore ? (
+          <div className="load-more">
+            <button type="button" className="button" onClick={onLoadMore} disabled={loadingMore}>
+              {loadingMore ? 'Finding more notes…' : 'Load More Notes'}
+            </button>
           </div>
         ) : null}
-        {status === 'ready' && visible.length === 0 ? (
-          <p className="board-status">The board is bare. Be the first to pin what you&apos;re missing.</p>
-        ) : null}
-        {status === 'ready' ? visible.map((note) => (
-          <NoteCard key={note.id} note={note} onReact={onReact} onReport={onReport} />
-        )) : null}
       </div>
     </section>
   );

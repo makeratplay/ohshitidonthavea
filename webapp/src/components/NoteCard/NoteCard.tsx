@@ -1,55 +1,74 @@
+import { useState } from 'react';
 import type { Contribution, ReactionKind } from '@shared/types';
-
-const LABELS: Record<ReactionKind, string> = { same: 'Same', oof: 'Oof', ha: 'Ha' };
-
-function tilt(id: string): number {
-  let hash = 0;
-  for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) % 7;
-  return hash - 3;
-}
-
-function when(iso: string): string {
-  const delta = Date.now() - new Date(iso).getTime();
-  const hours = Math.max(1, Math.round(delta / 3_600_000));
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.round(hours / 24)}d ago`;
-}
+import { noteAppearance, relatableCount, viewerMarkedMeToo } from '../../lib/note-style';
 
 export function NoteCard({
   note,
+  highlighted,
   onReact,
-  onReport,
 }: {
   note: Contribution;
+  highlighted?: boolean;
   onReact: (id: string, kind: ReactionKind) => void;
-  onReport: (note: Contribution) => void;
 }) {
+  const look = noteAppearance(note.id);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const count = relatableCount(note);
+  const pressed = viewerMarkedMeToo(note);
+  const when = new Date(note.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const heartLabel = pressed
+    ? (count > 0 ? `Remove heart, ${count}` : 'Remove heart')
+    : (count > 0 ? `Heart, ${count}` : 'Heart');
+
   return (
-    <article className={`note note-${note.id.length % 4}`} style={{ ['--tilt' as string]: `${tilt(note.id)}deg` }}>
-      <span className="pin" aria-hidden="true" />
-      <p className="note-kicker">Oh shit, I don&apos;t have a</p>
-      <h2>{note.phrase}</h2>
-      {note.story ? <p className="note-story">{note.story}</p> : null}
-      <p className="note-meta">
-        {note.authorName} · {when(note.createdAt)}
-      </p>
+    <article
+      id={`note-${note.id}`}
+      tabIndex={-1}
+      className={[
+        'note',
+        `paper-${look.paper}`,
+        `fastener-${look.fastener}`,
+        look.stain ? 'has-stain' : '',
+        look.tear ? 'has-tear' : '',
+        look.curl ? 'has-curl' : '',
+        highlighted ? 'just-pinned' : '',
+      ].filter(Boolean).join(' ')}
+      style={{ ['--tilt' as string]: `${look.tilt}deg` }}
+    >
+      {look.fastener.startsWith('pin-') ? <span className={`pin ${look.fastener}`} aria-hidden="true" /> : null}
+      {look.fastener === 'tape' ? <span className="tape tape-top" aria-hidden="true" /> : null}
+      {look.fastener === 'corners' ? (
+        <>
+          <span className="tape tape-left" aria-hidden="true" />
+          <span className="tape tape-right" aria-hidden="true" />
+        </>
+      ) : null}
+      {look.showPrefix ? <p className="note-kicker">Oh shit, I don&apos;t have a...</p> : null}
+      <h3 className="note-phrase">{note.phrase}</h3>
+      {note.story ? (
+        <button type="button" className="text-button note-more" onClick={() => setDetailsOpen((open) => !open)}>
+          {detailsOpen ? 'Hide the rest' : 'A little context'}
+        </button>
+      ) : null}
+      {detailsOpen && note.story ? (
+        <div className="note-details">
+          <p>{note.story}</p>
+        </div>
+      ) : null}
+      <p className="note-when">{when}</p>
+      <p className="note-sign">— {note.authorName}</p>
       <div className="note-actions">
-        {(Object.keys(LABELS) as ReactionKind[]).map((kind) => {
-          const pressed = note.viewerReactions?.includes(kind) ?? false;
-          return (
-            <button
-              key={kind}
-              type="button"
-              className={pressed ? 'chip pressed' : 'chip'}
-              aria-pressed={pressed}
-              onClick={() => onReact(note.id, kind)}
-            >
-              {LABELS[kind]} {note.reactions[kind]}
-            </button>
-          );
-        })}
-        <button type="button" className="text-button" onClick={() => onReport(note)}>
-          Report
+        <button
+          type="button"
+          className={pressed ? 'heart-button pressed' : 'heart-button'}
+          aria-pressed={pressed}
+          aria-label={heartLabel}
+          onClick={() => onReact(note.id, 'same')}
+        >
+          <svg className="heart-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 20.4S3.6 15.2 2.1 10.7C1.1 7.7 2.6 4.8 5.6 4.2c1.8-.4 3.6.4 4.9 2 1.3-1.6 3.1-2.4 4.9-2 3 .6 4.5 3.5 3.5 6.5C20.4 15.2 12 20.4 12 20.4z" />
+          </svg>
+          {count > 0 ? <span className="heart-count">{count}</span> : null}
         </button>
       </div>
     </article>

@@ -103,4 +103,4 @@ export const REACTION_KINDS: ReactionKind[] = ['same', 'oof', 'ha'];
 
 export const REPORT_REASONS: ReportReason[] = ['spam', 'harassment', 'personal-info', 'other'];
 
-export const ANONYMOUS_AUTHOR = 'someone in the shop';
+export const ANONYMOUS_AUTHOR = 'Anonymous';

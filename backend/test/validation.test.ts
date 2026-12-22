@@ -14,7 +14,7 @@ test('phrase validation accepts a shop sentence and rejects contact details', ()
 test('story and name rules stay short and optional', () => {
   assert.deepEqual(validateStory(''), {});
   assert.equal(validateStory('a'.repeat(241)).issue?.field, 'story');
-  assert.equal(validateAuthorName('').authorName, 'someone in the shop');
+  assert.equal(validateAuthorName('').authorName, 'Anonymous');
   assert.equal(validateAuthorName('Lee').authorName, 'Lee');
   assert.equal(validateAuthorName('Lee 2').issue?.field, 'authorName');
 });

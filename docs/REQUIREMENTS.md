@@ -19,7 +19,7 @@ The site is a public corkboard. Each note finishes the sentence "Oh shit, I don'
 
 - Phrase: 2 to 72 characters.
 - Story: optional, up to 240 characters.
-- Name: optional, up to 32 letters. Blank names publish as "someone in the shop".
+- Name: optional, up to 32 letters. Blank names publish as "Anonymous".
 - Links, email addresses, and phone numbers are rejected.
 - Ordinary shop language is allowed, including the word in the site name. Slurs, threats, and sexual content involving minors are rejected.
 - A hidden honeypot field rejects automated posts.
@@ -34,9 +34,9 @@ The site is a public corkboard. Each note finishes the sentence "Oh shit, I don'
 
 ## Visual
 
-- The page reads as a workshop wall: walnut ground, cork board, paper notes, a pin on each note.
-- The unfinished sentence is the headline.
-- Desktop shows a three-column board. Narrow screens stack the notes and drop the tilt.
+- The page reads as a workshop bulletin board: painted wall, yellow caution sign, cork surface, and varied paper notes.
+- The unfinished sentence is the compact industrial header, with a featured contribution in the blank.
+- Desktop shows four or five note columns. Narrow screens use two columns or one, and drop the tilt.
 - Empty, loading, and error states are written in the same voice as the rest of the page.
 - Local development uses sample notes and says so on the page.
 

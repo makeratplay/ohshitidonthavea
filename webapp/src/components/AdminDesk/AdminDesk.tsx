@@ -52,7 +52,7 @@ export function AdminDesk() {
 
   return (
     <main className="admin">
-      <p className="eyebrow"><a href="/">Back to the board</a></p>
+      <p><a href="/">Back to the wall</a></p>
       <h1>Moderator desk</h1>
       {mock ? <p className="banner">Sample desk. Reports stay in this browser until the live API is connected.</p> : null}
       {!signedIn ? (

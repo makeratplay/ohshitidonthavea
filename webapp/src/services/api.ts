@@ -44,9 +44,11 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
-export async function listContributions(sort: BoardSort): Promise<ListContributionsResponse> {
-  if (apiMode() === 'mock') return mockList(sort);
-  return request(`/contributions?sort=${sort}`);
+export async function listContributions(sort: BoardSort, cursor?: string): Promise<ListContributionsResponse> {
+  if (apiMode() === 'mock') return mockList(sort, cursor);
+  const params = new URLSearchParams({ sort });
+  if (cursor) params.set('cursor', cursor);
+  return request(`/contributions?${params.toString()}`);
 }
 
 export async function createContribution(body: CreateContributionRequest): Promise<Contribution> {
