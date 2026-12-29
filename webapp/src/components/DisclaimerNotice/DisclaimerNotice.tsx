@@ -1,16 +1,8 @@
 import { useState } from 'react';
-import type { Statistics } from '@shared/types';
 import { MakerAtPlayLink } from '../MakerAtPlayLink/MakerAtPlayLink';
 import { OriginStory } from '../OriginStory/OriginStory';
-import { VisitorCounter } from '../VisitorCounter/VisitorCounter';
 
-export function DisclaimerNotice({
-  statistics,
-  error,
-}: {
-  statistics: Statistics | null;
-  error: boolean;
-}) {
+export function DisclaimerNotice() {
   const [open, setOpen] = useState(false);
 
   return (
@@ -25,9 +17,7 @@ export function DisclaimerNotice({
       </button>
       <div className="disclaimer-brand">
         <MakerAtPlayLink />
-        <p className="disclaimer-aside">Another completely unnecessary project.</p>
       </div>
-      <VisitorCounter statistics={statistics} error={error} />
       {open ? <OriginStory onClose={() => setOpen(false)} /> : null}
     </aside>
   );

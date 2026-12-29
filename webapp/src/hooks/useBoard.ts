@@ -59,5 +59,13 @@ export function useBoard(sort: BoardSort) {
     setItems((current) => [contribution, ...current.filter((item) => item.id !== contribution.id)]);
   };
 
-  return { items, status, error, nextCursor, loadingMore, reload, loadMore, replace, prepend };
+  const replaceId = (currentId: string, contribution: Contribution) => {
+    setItems((current) => current.map((item) => (item.id === currentId ? contribution : item)));
+  };
+
+  const remove = (id: string) => {
+    setItems((current) => current.filter((item) => item.id !== id));
+  };
+
+  return { items, status, error, nextCursor, loadingMore, reload, loadMore, replace, replaceId, prepend, remove };
 }

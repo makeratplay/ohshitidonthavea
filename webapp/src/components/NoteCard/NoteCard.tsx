@@ -6,12 +6,14 @@ export function NoteCard({
   note,
   highlighted,
   onReact,
+  onDetailsToggle,
 }: {
   note: Contribution;
   highlighted?: boolean;
   onReact: (id: string, kind: ReactionKind) => void;
+  onDetailsToggle?: (open: boolean) => void;
 }) {
-  const look = noteAppearance(note.id, note.paperStyle);
+  const look = noteAppearance(note.layoutId ?? note.id, note.paperStyle);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const count = relatableCount(note);
   const pressed = viewerMarkedMeToo(note);
@@ -46,7 +48,15 @@ export function NoteCard({
       {look.showPrefix ? <p className="note-kicker">Oh shit, I don&apos;t have a...</p> : null}
       <h3 className="note-phrase">{note.phrase}</h3>
       {note.story ? (
-        <button type="button" className="text-button note-more" onClick={() => setDetailsOpen((open) => !open)}>
+        <button
+          type="button"
+          className="text-button note-more"
+          onClick={() => {
+            const next = !detailsOpen;
+            setDetailsOpen(next);
+            onDetailsToggle?.(next);
+          }}
+        >
           {detailsOpen ? 'Hide the rest' : 'A little context'}
         </button>
       ) : null}

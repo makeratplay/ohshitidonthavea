@@ -26,6 +26,8 @@ export interface Contribution {
   status: ContributionStatus;
   /** Optional visitor-chosen paper. Older notes omit this and keep hash-based paper. */
   paperStyle?: PaperStyle;
+  /** Client-only key so an optimistic note keeps its board position after the server assigns an id. */
+  layoutId?: string;
   /** Reactions this browser has already added. Present on mock and live responses. */
   viewerReactions?: ReactionKind[];
 }

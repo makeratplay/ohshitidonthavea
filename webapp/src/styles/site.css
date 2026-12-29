@@ -128,27 +128,26 @@ h1, h2, h3 { margin: 0; }
   line-height: 0.92;
 }
 .sign-featured {
-  min-height: 5.4rem;
-  margin-top: 12px;
+  min-height: 3.15rem;
+  margin-top: 8px;
 }
 .sign-phrase {
   margin: 0;
-  min-height: 2.4em;
   color: #243844;
   font-family: Caveat, "Segoe Script", cursive;
   font-size: clamp(1.55rem, 2.5vw, 1.9rem);
-  line-height: 1.15;
+  line-height: 1.05;
   text-decoration: underline;
   text-decoration-style: dashed;
-  text-underline-offset: 0.18em;
+  text-underline-offset: 0.08em;
   transition: opacity 280ms ease, transform 280ms ease;
 }
 .sign-author {
-  margin: 4px 0 0;
-  min-height: 1.3em;
+  margin: 1px 0 0;
   color: #3d4a54;
   font-family: Caveat, "Segoe Script", cursive;
   font-size: 1.15rem;
+  line-height: 1.1;
   transition: opacity 280ms ease, transform 280ms ease;
 }
 .sign-phrase.is-fading,
@@ -335,6 +334,9 @@ h1, h2, h3 { margin: 0; }
 }
 .board-hero, .board-slot {
   position: absolute;
+}
+.board-slot.is-expanded {
+  z-index: 3;
 }
 .board-slot .note,
 .board-slot .disclaimer-notice,
@@ -943,7 +945,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
   }
   .board-dock-zoom { width: 100%; justify-content: center; }
   .dock-label { padding: 0 8px; font-size: 0.74rem; }
-  .dock-pin { width: 100%; }
   .pin-dialog {
     width: 100%;
     max-height: calc(100dvh - 16px);

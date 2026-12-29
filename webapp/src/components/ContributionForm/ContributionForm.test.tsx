@@ -8,7 +8,9 @@ test('asks for the missing thing before pinning a blank note', async () => {
     <ContributionNote
       open
       onClose={() => undefined}
+      onOptimistic={() => undefined}
       onPinned={() => undefined}
+      onFailed={() => undefined}
       onPending={() => undefined}
     />,
   );
@@ -27,7 +29,9 @@ test('keeps a draft and chosen paper after the dialog is closed', async () => {
     <ContributionNote
       open
       onClose={() => undefined}
+      onOptimistic={() => undefined}
       onPinned={() => undefined}
+      onFailed={() => undefined}
       onPending={() => undefined}
     />,
   );
@@ -37,7 +41,9 @@ test('keeps a draft and chosen paper after the dialog is closed', async () => {
     <ContributionNote
       open={false}
       onClose={() => undefined}
+      onOptimistic={() => undefined}
       onPinned={() => undefined}
+      onFailed={() => undefined}
       onPending={() => undefined}
     />,
   );
@@ -45,7 +51,9 @@ test('keeps a draft and chosen paper after the dialog is closed', async () => {
     <ContributionNote
       open
       onClose={() => undefined}
+      onOptimistic={() => undefined}
       onPinned={() => undefined}
+      onFailed={() => undefined}
       onPending={() => undefined}
     />,
   );

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Contribution, ReactionKind } from '@shared/types';
 import { BulletinBoard } from '../components/BulletinBoard/BulletinBoard';
 import { ContributionNote, type PinFlightStart } from '../components/ContributionNote/ContributionNote';
@@ -17,6 +17,8 @@ export function HomePage() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const [pendingFlight, setPendingFlight] = useState<(PinFlightStart & { noteId: string }) | null>(null);
+  const flightActive = useRef(false);
+  const pendingConfirm = useRef<{ tempId: string; note: Contribution; message: string } | null>(null);
 
   useEffect(() => {
     document.body.classList.add('board-page');
@@ -41,6 +43,7 @@ export function HomePage() {
   }, [notice]);
 
   async function onReact(id: string, kind: ReactionKind) {
+    if (id.startsWith('pending-')) return;
     setNotice('');
     try {
       board.replace(await reactToContribution(id, kind));
@@ -52,15 +55,49 @@ export function HomePage() {
 
   const closeComposer = useCallback(() => setComposerOpen(false), []);
   const openComposer = useCallback(() => setComposerOpen(true), []);
-  const finishFlight = useCallback(() => setPendingFlight(null), []);
-
-  function onPinned(note: Contribution, message: string, flight?: PinFlightStart) {
+  const applyConfirm = useCallback(() => {
+    const pending = pendingConfirm.current;
+    if (!pending) return;
+    pendingConfirm.current = null;
+    board.replaceId(pending.tempId, pending.note);
+    setHighlightId(pending.note.id);
     stats.refresh();
+    setNotice(pending.message);
+  }, [board, stats]);
+
+  const finishFlight = useCallback(() => {
+    flightActive.current = false;
+    setPendingFlight(null);
+    applyConfirm();
+  }, [applyConfirm]);
+
+  function onOptimistic(note: Contribution, flight?: PinFlightStart) {
     board.prepend(note);
     setHighlightId(note.id);
-    setNotice(message);
+    flightActive.current = Boolean(flight);
     if (flight) setPendingFlight({ ...flight, noteId: note.id });
     window.setTimeout(() => document.getElementById(`note-${note.id}`)?.focus(), 50);
+  }
+
+  function onPinned(tempId: string, note: Contribution, message: string) {
+    if (flightActive.current) {
+      pendingConfirm.current = { tempId, note, message };
+      return;
+    }
+    board.replaceId(tempId, note);
+    setHighlightId(note.id);
+    stats.refresh();
+    setNotice(message);
+  }
+
+  function onFailed(tempId: string, message: string, reopen = true) {
+    pendingConfirm.current = null;
+    flightActive.current = false;
+    board.remove(tempId);
+    setHighlightId((current) => (current === tempId ? null : current));
+    setPendingFlight(null);
+    setNotice(message);
+    if (reopen) setComposerOpen(true);
   }
 
   return (
@@ -86,8 +123,7 @@ export function HomePage() {
             onPin={openComposer}
           />
         )}
-        disclaimer={<DisclaimerNotice statistics={stats.statistics} error={stats.error} />}
-        onAddNote={openComposer}
+        disclaimer={<DisclaimerNotice />}
         onRetry={() => void board.reload()}
         onLoadMore={() => void board.loadMore()}
         onReact={onReact}
@@ -97,7 +133,9 @@ export function HomePage() {
         open={composerOpen}
         onClose={closeComposer}
         onStart={() => setNotice('')}
+        onOptimistic={onOptimistic}
         onPinned={onPinned}
+        onFailed={onFailed}
         onPending={(message) => { setNotice(message); stats.refresh(); }}
       />
     </div>

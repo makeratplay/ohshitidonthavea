@@ -9,6 +9,7 @@ export interface PinFlight {
   paperStyle: PaperStyle;
   phrase: string;
   authorName: string;
+  story?: string;
   tilt: number;
 }
 
@@ -81,6 +82,7 @@ export function NotePinningTransition({
       <span className="pin pin-red" />
       <p className="composer-prefix">Oh shit, I don&apos;t have a...</p>
       <p className="note-phrase">{flight.phrase}</p>
+      {flight.story ? <p className="note-details">{flight.story}</p> : null}
       <p className="note-sign">— {flight.authorName}</p>
     </div>,
     document.body,

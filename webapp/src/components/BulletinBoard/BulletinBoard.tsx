@@ -26,7 +26,6 @@ export function BulletinBoard({
   pendingFlight,
   disclaimer,
   hero,
-  onAddNote,
   onRetry,
   onLoadMore,
   onReact,
@@ -42,7 +41,6 @@ export function BulletinBoard({
   pendingFlight: (PinFlightStart & { noteId: string }) | null;
   disclaimer: ReactNode;
   hero: ReactNode;
-  onAddNote: () => void;
   onRetry: () => void;
   onLoadMore: () => void;
   onReact: (id: string, kind: ReactionKind) => void;
@@ -51,6 +49,7 @@ export function BulletinBoard({
   const viewportRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
   const [flight, setFlight] = useState<PinFlight | null>(null);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
   const layout = useMemo(() => {
     const boardItems = [
       { id: 'disclaimer', ...DISCLAIMER_SIZE },
@@ -65,7 +64,7 @@ export function BulletinBoard({
     } else if (status === 'error' || (status === 'ready' && items.length === 0)) {
       boardItems.push({ id: 'status', ...STATUS_SIZE });
     } else {
-      boardItems.push(...items.map((note) => ({ id: note.id, ...NOTE_SIZE })));
+      boardItems.push(...items.map((note) => ({ id: note.layoutId ?? note.id, ...NOTE_SIZE })));
       if (hasMore) boardItems.push({ id: 'load-more', ...LOAD_MORE_SIZE });
     }
     return layoutBoard(boardItems);
@@ -85,12 +84,13 @@ export function BulletinBoard({
 
   useEffect(() => {
     if (!highlightId) return;
-    const note = placed.get(highlightId);
+    const match = items.find((item) => item.id === highlightId || item.layoutId === highlightId);
+    const note = match ? placed.get(match.layoutId ?? match.id) : placed.get(highlightId);
     if (!note) return;
     viewport.revealNote(note.x + note.width / 2, note.y + note.height / 2, note.width, note.height);
     // Pan only when a newly pinned note should come into view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [highlightId, placed]);
+  }, [highlightId, items, placed]);
 
   useEffect(() => {
     if (!pendingFlight) {
@@ -101,7 +101,8 @@ export function BulletinBoard({
       onFlightDone();
       return;
     }
-    const slot = placed.get(pendingFlight.noteId);
+    const match = items.find((item) => item.id === pendingFlight.noteId || item.layoutId === pendingFlight.noteId);
+    const slot = match ? placed.get(match.layoutId ?? match.id) : placed.get(pendingFlight.noteId);
     if (!slot) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
@@ -111,7 +112,7 @@ export function BulletinBoard({
         return;
       }
       const to = target.getBoundingClientRect();
-      const look = noteAppearance(pendingFlight.noteId, pendingFlight.paperStyle);
+      const look = noteAppearance(match?.layoutId ?? pendingFlight.noteId, pendingFlight.paperStyle);
       setFlight({
         noteId: pendingFlight.noteId,
         from: pendingFlight.from,
@@ -119,6 +120,7 @@ export function BulletinBoard({
         paperStyle: pendingFlight.paperStyle,
         phrase: pendingFlight.phrase,
         authorName: pendingFlight.authorName,
+        story: pendingFlight.story,
         tilt: look.tilt,
       });
     }, 40);
@@ -126,12 +128,12 @@ export function BulletinBoard({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [onFlightDone, pendingFlight, placed, reducedMotion]);
+  }, [items, onFlightDone, pendingFlight, placed, reducedMotion]);
 
   const disclaimerPlace = placed.get('disclaimer');
   const statusPlace = placed.get('status');
   const loadMorePlace = placed.get('load-more');
-  const hidingId = flight?.noteId ?? pendingFlight?.noteId ?? null;
+  const hidingId = flight?.noteId ?? null;
 
   return (
     <section className="board-stage" aria-labelledby="board-title" {...(composerOpen ? { inert: '' } : {})}>
@@ -209,18 +211,30 @@ export function BulletinBoard({
             </p>
           ) : null}
           {status === 'ready' ? items.map((note) => {
-            const slot = placed.get(note.id);
+            const slot = placed.get(note.layoutId ?? note.id);
             if (!slot) return null;
             return (
               <div
                 key={note.id}
-                className={note.id === hidingId ? 'board-slot is-pinning' : 'board-slot'}
+                className={[
+                  'board-slot',
+                  note.id === hidingId ? 'is-pinning' : '',
+                  expandedIds.has(note.id) ? 'is-expanded' : '',
+                ].filter(Boolean).join(' ')}
                 style={{ left: slot.x, top: slot.y, width: slot.width }}
               >
                 <NoteCard
                   note={note}
                   highlighted={note.id === highlightId && note.id !== hidingId}
                   onReact={onReact}
+                  onDetailsToggle={(open) => {
+                    setExpandedIds((current) => {
+                      const next = new Set(current);
+                      if (open) next.add(note.id);
+                      else next.delete(note.id);
+                      return next;
+                    });
+                  }}
                 />
               </div>
             );
@@ -251,9 +265,6 @@ export function BulletinBoard({
               Reset
             </button>
           </div>
-          <button type="button" className="dock-pin" onClick={onAddNote}>
-            Pin a note
-          </button>
         </div>
       )}
       {flight ? <NotePinningTransition flight={flight} onDone={onFlightDone} /> : null}

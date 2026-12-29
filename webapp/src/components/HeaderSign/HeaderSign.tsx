@@ -10,26 +10,6 @@ import {
 } from '../../lib/featured-notes';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 
-function PinIcon() {
-  return (
-    <svg className="pin-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="8" r="4.2" />
-      <path d="M12 12.2v8.2" />
-    </svg>
-  );
-}
-
-function ShuffleIcon() {
-  return (
-    <svg className="shuffle-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 7h4l8 10h4" />
-      <path d="M16 7h4v4" />
-      <path d="M4 17h4l2.2-2.8" />
-      <path d="M16 17h4v-4" />
-    </svg>
-  );
-}
-
 export function HeaderSign({
   notes,
   publishedCount,
@@ -160,7 +140,6 @@ export function HeaderSign({
         <p className="sign-prompt">What&apos;s missing from your life, project or toolbox?</p>
         <div className="sign-actions">
           <button type="button" className="sign-pin" onClick={onPin}>
-            <PinIcon />
             Pin your missing thing
           </button>
           {eligible.length >= 2 ? (
@@ -170,7 +149,6 @@ export function HeaderSign({
               onClick={() => advance(true)}
             >
               Show me another one
-              <ShuffleIcon />
             </button>
           ) : null}
         </div>

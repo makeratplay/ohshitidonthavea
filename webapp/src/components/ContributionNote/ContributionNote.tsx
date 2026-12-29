@@ -23,6 +23,7 @@ export interface PinFlightStart {
   paperStyle: PaperStyle;
   phrase: string;
   authorName: string;
+  story?: string;
 }
 
 interface Draft {
@@ -56,13 +57,17 @@ export function ContributionNote({
   open,
   onClose,
   onStart,
+  onOptimistic,
   onPinned,
+  onFailed,
   onPending,
 }: {
   open: boolean;
   onClose: () => void;
   onStart?: () => void;
-  onPinned: (note: Contribution, message: string, flight?: PinFlightStart) => void;
+  onOptimistic: (note: Contribution, flight?: PinFlightStart) => void;
+  onPinned: (tempId: string, note: Contribution, message: string) => void;
+  onFailed: (tempId: string, message: string, reopen?: boolean) => void;
   onPending: (message: string) => void;
 }) {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
@@ -138,6 +143,29 @@ export function ContributionNote({
     }
     setPending(true);
     setError('');
+    const tempId = `pending-${crypto.randomUUID()}`;
+    const optimistic: Contribution = {
+      id: tempId,
+      layoutId: tempId,
+      phrase: phraseCheck.phrase,
+      story: storyCheck.story,
+      authorName: nameCheck.authorName,
+      paperStyle: paperCheck.paperStyle ?? draft.paperStyle,
+      createdAt: new Date().toISOString(),
+      reactions: { same: 0, oof: 0, ha: 0 },
+      status: 'published',
+      viewerReactions: [],
+    };
+    const from = paperRef.current?.getBoundingClientRect();
+    const flight = from ? {
+      from,
+      paperStyle: draft.paperStyle,
+      phrase: optimistic.phrase,
+      authorName: optimistic.authorName,
+      story: optimistic.story,
+    } : undefined;
+    onOptimistic(optimistic, flight);
+    onClose();
     try {
       const note = await createContribution({
         phrase: draft.phrase,
@@ -147,28 +175,17 @@ export function ContributionNote({
         company,
       });
       if ((apiMode() === 'mock' && reviewWantsPending()) || note.status !== 'published') {
+        onFailed(optimistic.id, 'Pinned for review. A moderator will look before it goes on the wall.', false);
         onPending('Pinned for review. A moderator will look before it goes on the wall.');
         clearDraft();
-        onClose();
         return;
       }
-      const from = paperRef.current?.getBoundingClientRect();
-      const flight = from ? {
-        from,
-        paperStyle: draft.paperStyle,
-        phrase: note.phrase,
-        authorName: note.authorName,
-      } : undefined;
-      onPinned(note, "Well, at least now the internet knows what you're missing.", flight);
+      onPinned(optimistic.id, { ...note, layoutId: optimistic.layoutId }, "Well, at least now the internet knows what you're missing.");
       clearDraft();
-      onClose();
     } catch (err) {
       const fallback = "Well, shit. We couldn't pin your note. Give it another try.";
-      if (err instanceof ApiRequestError && err.status < 500 && err.message) {
-        setError(err.message);
-      } else {
-        setError(fallback);
-      }
+      const message = err instanceof ApiRequestError && err.status < 500 && err.message ? err.message : fallback;
+      onFailed(optimistic.id, message, true);
     } finally {
       setPending(false);
     }
