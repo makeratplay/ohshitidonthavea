@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { Contribution, ReactionKind } from '@shared/types';
 import { useBoardViewport } from '../../hooks/useBoardViewport';
 import {
-  COMPOSER_SIZE,
   DISCLAIMER_SIZE,
   LOAD_MORE_SIZE,
   NOTE_SIZE,
@@ -19,10 +18,8 @@ export function BulletinBoard({
   hasMore,
   loadingMore,
   highlightId,
-  composer,
   disclaimer,
   hero,
-  footer,
   onAddNote,
   onRetry,
   onLoadMore,
@@ -34,10 +31,8 @@ export function BulletinBoard({
   hasMore: boolean;
   loadingMore: boolean;
   highlightId: string | null;
-  composer: ReactNode;
   disclaimer: ReactNode;
   hero: ReactNode;
-  footer: ReactNode;
   onAddNote: () => void;
   onRetry: () => void;
   onLoadMore: () => void;
@@ -47,7 +42,6 @@ export function BulletinBoard({
   const layout = useMemo(() => {
     const boardItems = [
       { id: 'disclaimer', ...DISCLAIMER_SIZE },
-      { id: 'composer', ...COMPOSER_SIZE },
     ];
     if (status === 'loading') {
       boardItems.push(
@@ -73,6 +67,7 @@ export function BulletinBoard({
     heroCenterY: layout.hero.y + layout.hero.height / 2,
     heroWidth: layout.hero.width,
     heroHeight: layout.hero.height,
+    belowHeroHeight: DISCLAIMER_SIZE.height + 22,
   });
 
   useEffect(() => {
@@ -85,7 +80,6 @@ export function BulletinBoard({
   }, [highlightId, placed]);
 
   const disclaimerPlace = placed.get('disclaimer');
-  const composerPlace = placed.get('composer');
   const statusPlace = placed.get('status');
   const loadMorePlace = placed.get('load-more');
 
@@ -125,14 +119,6 @@ export function BulletinBoard({
               style={{ left: disclaimerPlace.x, top: disclaimerPlace.y, width: disclaimerPlace.width, height: disclaimerPlace.height }}
             >
               {disclaimer}
-            </div>
-          ) : null}
-          {composerPlace ? (
-            <div
-              className="board-slot"
-              style={{ left: composerPlace.x, top: composerPlace.y, width: composerPlace.width, height: composerPlace.height }}
-            >
-              {composer}
             </div>
           ) : null}
           {status === 'loading' && statusPlace ? (
@@ -200,10 +186,6 @@ export function BulletinBoard({
             </div>
           ) : null}
         </div>
-      </div>
-
-      <div className="board-hud board-hud-logo">
-        {footer}
       </div>
 
       <div className="board-dock" role="toolbar" aria-label="Board controls">

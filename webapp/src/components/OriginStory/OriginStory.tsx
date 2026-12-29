@@ -3,7 +3,7 @@ import { MakerAtPlayLink } from '../MakerAtPlayLink/MakerAtPlayLink';
 
 export function OriginStory({ onClose }: { onClose: () => void }) {
   return (
-    <Dialog titleId="origin-title" title="Why does this website exist?" onClose={onClose} fullscreen>
+    <Dialog titleId="origin-title" title="Why does this website exist?" onClose={onClose} fullscreen tone="dark">
       <div className="origin-copy">
         <p>I was watching an Acme Supply Co. video when I decided to pause and actually read the disclaimer.</p>
         <p>Buried in the fine print was a website address: ohshitidonthavea.com.</p>
@@ -29,7 +29,7 @@ export function OriginStory({ onClose }: { onClose: () => void }) {
             youtube.com/@acmesupplyco
           </a>
         </p>
-        <MakerAtPlayLink className="maker-logo-link origin-logo" />
+        <MakerAtPlayLink className="maker-brand origin-logo" />
       </div>
     </Dialog>
   );

@@ -26,6 +26,7 @@ export function useBoardViewport({
   heroCenterY,
   heroWidth,
   heroHeight,
+  belowHeroHeight = 0,
 }: {
   viewportRef: RefObject<HTMLElement | null>;
   boardWidth: number;
@@ -34,6 +35,7 @@ export function useBoardViewport({
   heroCenterY: number;
   heroWidth: number;
   heroHeight: number;
+  belowHeroHeight?: number;
 }) {
   const [view, setView] = useState<BoardView>({ x: 0, y: 0, scale: 1 });
   const viewRef = useRef(view);
@@ -63,8 +65,9 @@ export function useBoardViewport({
 
   const heroScale = useCallback(() => {
     const { width, height } = viewportSize();
-    return clamp(Math.min((width - 48) / (heroWidth + 220), (height - 140) / (heroHeight + 180), 1), 0.42, 1);
-  }, [heroHeight, heroWidth, viewportSize]);
+    const stackHeight = heroHeight + belowHeroHeight;
+    return clamp(Math.min((width - 48) / (heroWidth + 160), (height - 168) / (stackHeight + 36), 1), 0.36, 1);
+  }, [belowHeroHeight, heroHeight, heroWidth, viewportSize]);
 
   const minScale = useCallback(() => Math.min(fitScale(), heroScale()), [fitScale, heroScale]);
 
@@ -79,8 +82,8 @@ export function useBoardViewport({
 
   const centerHero = useCallback((markMoved = false) => {
     if (markMoved) userMoved.current = true;
-    centerOn(heroCenterX, heroCenterY, heroScale());
-  }, [centerOn, heroCenterX, heroCenterY, heroScale]);
+    centerOn(heroCenterX, heroCenterY + belowHeroHeight / 2, heroScale());
+  }, [belowHeroHeight, centerOn, heroCenterX, heroCenterY, heroScale]);
 
   const fitBoard = useCallback(() => {
     userMoved.current = true;
@@ -174,7 +177,7 @@ export function useBoardViewport({
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
     if (event.button !== 0 && event.pointerType === 'mouse') return;
     const target = event.target as HTMLElement;
-    if (target.closest('button, a, input, textarea, select, [role="dialog"], .board-hud')) return;
+    if (target.closest('button, a, input, textarea, select, [role="dialog"]')) return;
     pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     event.currentTarget.setPointerCapture(event.pointerId);
     if (pointers.current.size === 2) {

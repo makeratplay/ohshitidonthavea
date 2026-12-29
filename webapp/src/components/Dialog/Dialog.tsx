@@ -9,6 +9,7 @@ export function Dialog({
   children,
   sheet = false,
   fullscreen = false,
+  tone = 'light',
 }: {
   titleId: string;
   title: string;
@@ -16,13 +17,15 @@ export function Dialog({
   children: ReactNode;
   sheet?: boolean;
   fullscreen?: boolean;
+  tone?: 'light' | 'dark';
 }) {
   const panel = useRef<HTMLDivElement>(null);
   useFocusTrap(true, panel, onClose);
 
-  const backdropClass = fullscreen ? 'dialog-backdrop fullscreen' : sheet ? 'dialog-backdrop sheet' : 'dialog-backdrop';
+  const toneClass = tone === 'dark' ? ' dark' : '';
+  const backdropClass = fullscreen ? `dialog-backdrop fullscreen${toneClass}` : sheet ? 'dialog-backdrop sheet' : 'dialog-backdrop';
   const panelClass = fullscreen
-    ? 'dialog paper-dialog fullscreen-panel'
+    ? `dialog paper-dialog fullscreen-panel${toneClass}`
     : sheet
       ? 'dialog paper-dialog sheet-panel'
       : 'dialog paper-dialog';

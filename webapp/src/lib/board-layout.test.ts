@@ -1,4 +1,4 @@
-import { HERO_SIZE, layoutBoard, NOTE_SIZE } from './board-layout';
+import { DISCLAIMER_SIZE, HERO_SIZE, layoutBoard, NOTE_SIZE } from './board-layout';
 
 function overlaps(a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }): boolean {
   return !(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y);
@@ -27,6 +27,20 @@ test('places notes around the hero without covering it', () => {
     expect(note.x + note.width).toBeLessThanOrEqual(layout.width);
     expect(note.y + note.height).toBeLessThanOrEqual(layout.height);
   }
+});
+
+test('pins the disclaimer card directly under the hero', () => {
+  const layout = layoutBoard([
+    { id: 'disclaimer', ...DISCLAIMER_SIZE },
+    { id: 'note-1', ...NOTE_SIZE },
+  ]);
+  const disclaimer = layout.items.find((item) => item.id === 'disclaimer');
+  expect(disclaimer).toBeDefined();
+  expect(disclaimer!.x + disclaimer!.width / 2).toBeCloseTo(layout.hero.x + layout.hero.width / 2, 5);
+  expect(disclaimer!.y).toBeGreaterThanOrEqual(layout.hero.y + layout.hero.height);
+  expect(overlaps(disclaimer!, layout.hero)).toBe(false);
+  const note = layout.items.find((item) => item.id === 'note-1');
+  expect(overlaps(note!, disclaimer!)).toBe(false);
 });
 
 test('keeps a note in the same neighborhood when the board is laid out again', () => {

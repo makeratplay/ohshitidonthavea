@@ -27,8 +27,7 @@ export interface BoardLayout {
 
 export const HERO_SIZE: Size = { width: 560, height: 412 };
 export const NOTE_SIZE: Size = { width: 208, height: 228 };
-export const COMPOSER_SIZE: Size = { width: 208, height: 208 };
-export const DISCLAIMER_SIZE: Size = { width: 320, height: 292 };
+export const DISCLAIMER_SIZE: Size = { width: 320, height: 318 };
 export const STATUS_SIZE: Size = { width: 280, height: 120 };
 export const LOAD_MORE_SIZE: Size = { width: 220, height: 88 };
 
@@ -71,8 +70,21 @@ export function layoutBoard(items: BoardItem[]): BoardLayout {
     height: HERO_SIZE.height,
   }];
   const placed: PlacedItem[] = [];
+  const disclaimer = items.find((item) => item.id === 'disclaimer');
+  const rest = items.filter((item) => item.id !== 'disclaimer');
 
-  for (const item of items) {
+  if (disclaimer) {
+    const rect: Rect = {
+      x: -disclaimer.width / 2,
+      y: HERO_SIZE.height / 2 + GAP,
+      width: disclaimer.width,
+      height: disclaimer.height,
+    };
+    occupied.push(rect);
+    placed.push({ id: disclaimer.id, ...rect });
+  }
+
+  for (const item of rest) {
     const hash = hashId(item.id);
     const startAngle = ((hash % 360) * Math.PI) / 180;
     const rect = tryPlace(item, occupied, startAngle) ?? {

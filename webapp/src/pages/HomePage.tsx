@@ -3,7 +3,6 @@ import type { Contribution, ReactionKind } from '@shared/types';
 import { BulletinBoard } from '../components/BulletinBoard/BulletinBoard';
 import { ContributionNote } from '../components/ContributionNote/ContributionNote';
 import { DisclaimerNotice } from '../components/DisclaimerNotice/DisclaimerNotice';
-import { Footer } from '../components/Footer/Footer';
 import { HeaderSign } from '../components/HeaderSign/HeaderSign';
 import { VisitorCounter } from '../components/VisitorCounter/VisitorCounter';
 import { useBoard } from '../hooks/useBoard';
@@ -78,21 +77,17 @@ export function HomePage() {
           />
         )}
         disclaimer={<DisclaimerNotice />}
-        footer={<Footer />}
-        composer={(
-          <ContributionNote
-            open={composerOpen}
-            onOpen={openComposer}
-            onClose={() => setComposerOpen(false)}
-            onStart={() => setNotice('')}
-            onPinned={onPinned}
-            onPending={(message) => { setNotice(message); stats.refresh(); }}
-          />
-        )}
         onAddNote={openComposer}
         onRetry={() => void board.reload()}
         onLoadMore={() => void board.loadMore()}
         onReact={onReact}
+      />
+      <ContributionNote
+        open={composerOpen}
+        onClose={() => setComposerOpen(false)}
+        onStart={() => setNotice('')}
+        onPinned={onPinned}
+        onPending={(message) => { setNotice(message); stats.refresh(); }}
       />
     </div>
   );

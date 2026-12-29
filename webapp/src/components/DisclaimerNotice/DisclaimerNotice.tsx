@@ -13,7 +13,7 @@ export function DisclaimerNotice() {
       <button type="button" className="text-button" onClick={() => setOpen(true)}>
         Why does this website exist?
       </button>
-      <MakerAtPlayLink className="maker-logo-link" />
+      <MakerAtPlayLink />
       {open ? <OriginStory onClose={() => setOpen(false)} /> : null}
     </aside>
   );

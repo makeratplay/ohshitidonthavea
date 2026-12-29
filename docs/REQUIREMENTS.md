@@ -4,7 +4,7 @@ This is the working product spec for ohshitidonthavea.com. The architecture requ
 
 ## Product
 
-The site is a public corkboard. Each note finishes the sentence "Oh shit, I don't have a …" with the thing someone just realized is missing, plus an optional short story and an optional name.
+The site is a public corkboard. Each note finishes the sentence "Oh shit, I don't have a …" with the thing someone just realized is missing, plus an optional name. Existing notes may still include a short story.
 
 ## Community
 
@@ -18,7 +18,8 @@ The site is a public corkboard. Each note finishes the sentence "Oh shit, I don'
 ## Notes
 
 - Phrase: 2 to 72 characters.
-- Story: optional, up to 240 characters.
+- The public pin form asks for the missing thing and an optional name. It does not ask for a story.
+- Story: optional on existing notes, up to 240 characters.
 - Name: optional, up to 32 letters. Blank names publish as "Anonymous".
 - Links, email addresses, and phone numbers are rejected.
 - Ordinary shop language is allowed, including the word in the site name. Slurs, threats, and sexual content involving minors are rejected.
@@ -35,12 +36,12 @@ The site is a public corkboard. Each note finishes the sentence "Oh shit, I don'
 
 ## Visual
 
-- The page reads as a workshop bulletin board: painted wall, yellow caution sign, cork surface, and varied paper notes.
+- The page reads as a steel workshop wall: deep blue-slate surround, brass enamel hero sign, pegboard surface, and varied paper notes.
 - On open, desktop and mobile both center the hero sign that reads "Oh shit, I don't have a... .com". The hero also shows the pinned-note count and the visit count.
-- Notes sit around that hero as post-its on a corkboard larger than the viewport. Visitors drag in any direction to see more of the wall, and zoom in or out.
-- Why this website exists opens as a full-screen page and includes the unofficial fan-project disclaimer. Pinning a note also uses a full-screen page, with the optional context field always visible.
-- The Maker at Play logo stays visible on desktop and mobile. The same logo and link also appear on the disclaimer card and in the origin-story page.
-- Board controls include zoom, Reset, and Pin a note. Reset returns the view to the centered hero.
+- The Why this website exists card sits directly under the hero. Notes sit around that pair as post-its on a board larger than the viewport. Visitors drag in any direction to see more of the wall, and zoom in or out.
+- Why this website exists opens as a full-screen page and includes the unofficial fan-project disclaimer. Pinning a note also uses a full-screen page with the missing-thing field and an optional name.
+- The Maker at Play logo and a clickable makeratplay.com link appear on the disclaimer card and in the origin-story page. Those surfaces are dark so the logo’s white lettering stays readable. The logo uses the transparent PNG with no added background.
+- Board controls include zoom, Reset, and Pin a note. Pin a note opens the full-screen form. Reset returns the view to the centered hero.
 - Empty, loading, and error states are written in the same voice as the rest of the page.
 - Local development uses sample notes and says so on the page.
 
