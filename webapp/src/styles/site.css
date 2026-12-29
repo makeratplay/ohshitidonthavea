@@ -338,6 +338,9 @@ h1, h2, h3 { margin: 0; }
 .board-slot.is-expanded {
   z-index: 3;
 }
+.board-slot.is-front {
+  z-index: 10;
+}
 .board-slot .note,
 .board-slot .disclaimer-notice,
 .board-slot.note {

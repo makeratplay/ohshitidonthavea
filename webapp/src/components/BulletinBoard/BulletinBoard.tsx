@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Contribution, ReactionKind } from '@shared/types';
 import { useBoardViewport } from '../../hooks/useBoardViewport';
 import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
@@ -50,6 +50,13 @@ export function BulletinBoard({
   const reducedMotion = usePrefersReducedMotion();
   const [flight, setFlight] = useState<PinFlight | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  const [frontOrder, setFrontOrder] = useState<string[]>([]);
+  const bringToFront = useCallback((id: string) => {
+    setFrontOrder((current) => {
+      if (current[current.length - 1] === id) return current;
+      return [...current.filter((item) => item !== id), id];
+    });
+  }, []);
   const layout = useMemo(() => {
     const boardItems = [
       { id: 'disclaimer', ...DISCLAIMER_SIZE },
@@ -88,6 +95,7 @@ export function BulletinBoard({
     const note = match ? placed.get(match.layoutId ?? match.id) : placed.get(highlightId);
     if (!note) return;
     viewport.revealNote(note.x + note.width / 2, note.y + note.height / 2, note.width, note.height);
+    bringToFront(match?.layoutId ?? match?.id ?? highlightId);
     // Pan only when a newly pinned note should come into view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [highlightId, items, placed]);
@@ -211,17 +219,27 @@ export function BulletinBoard({
             </p>
           ) : null}
           {status === 'ready' ? items.map((note) => {
-            const slot = placed.get(note.layoutId ?? note.id);
+            const key = note.layoutId ?? note.id;
+            const slot = placed.get(key);
             if (!slot) return null;
+            const stackIndex = frontOrder.indexOf(key);
             return (
               <div
-                key={note.layoutId ?? note.id}
+                key={key}
                 className={[
                   'board-slot',
                   note.id === hidingId ? 'is-pinning' : '',
-                  expandedIds.has(note.layoutId ?? note.id) ? 'is-expanded' : '',
+                  expandedIds.has(key) ? 'is-expanded' : '',
+                  stackIndex >= 0 ? 'is-front' : '',
                 ].filter(Boolean).join(' ')}
-                style={{ left: slot.x, top: slot.y, width: slot.width }}
+                style={{
+                  left: slot.x,
+                  top: slot.y,
+                  width: slot.width,
+                  ...(stackIndex >= 0 ? { zIndex: 10 + stackIndex } : {}),
+                }}
+                onPointerDown={() => bringToFront(key)}
+                onFocusCapture={() => bringToFront(key)}
               >
                 <NoteCard
                   note={note}
@@ -230,11 +248,11 @@ export function BulletinBoard({
                   onDetailsToggle={(open) => {
                     setExpandedIds((current) => {
                       const next = new Set(current);
-                      const key = note.layoutId ?? note.id;
                       if (open) next.add(key);
                       else next.delete(key);
                       return next;
                     });
+                    if (open) bringToFront(key);
                   }}
                 />
               </div>
