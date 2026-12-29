@@ -1,16 +1,56 @@
-import { FormEvent, useEffect, useId, useRef, useState } from 'react';
-import { PHRASE_MAX, validateAuthorName, validatePhrase } from '@shared/validation';
+import { FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { COMPOSER_PAPER_STYLES, PAPER_STYLE_LABELS, type PaperStyle } from '@shared/paper';
+import { PHRASE_MAX, STORY_MAX, validateAuthorName, validatePaperStyle, validatePhrase, validateStory } from '@shared/validation';
 import type { Contribution } from '@shared/types';
 import { ApiRequestError, createContribution } from '../../services/api';
 import { reviewWantsPending } from '../../services/mock-api';
 import { apiMode } from '../../services/config';
-import { Dialog } from '../Dialog/Dialog';
+import { randomPaperStyle } from '../../lib/note-style';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { createPortal } from 'react-dom';
 
-const CONFIRMATIONS = [
-  "Pinned! You're not the only one.",
-  'Another thing missing. Welcome to the club.',
-  'Officially on the wall.',
+const PLACEHOLDERS = [
+  'clue what I\'m doing...',
+  '10mm socket...',
+  'plan B...',
+  'good excuse...',
+  'garage big enough for all my stuff...',
 ];
+
+export interface PinFlightStart {
+  from: DOMRect;
+  paperStyle: PaperStyle;
+  phrase: string;
+  authorName: string;
+}
+
+interface Draft {
+  phrase: string;
+  authorName: string;
+  story: string;
+  paperStyle: PaperStyle;
+  storyOpen: boolean;
+}
+
+function emptyDraft(): Draft {
+  return {
+    phrase: '',
+    authorName: '',
+    story: '',
+    paperStyle: randomPaperStyle(),
+    storyOpen: false,
+  };
+}
+
+function PinIcon() {
+  return (
+    <svg className="pin-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="12" cy="8" r="4.2" />
+      <path d="M12 12.2v8.2" />
+    </svg>
+  );
+}
 
 export function ContributionNote({
   open,
@@ -22,29 +62,76 @@ export function ContributionNote({
   open: boolean;
   onClose: () => void;
   onStart?: () => void;
-  onPinned: (note: Contribution, message: string) => void;
+  onPinned: (note: Contribution, message: string, flight?: PinFlightStart) => void;
   onPending: (message: string) => void;
 }) {
-  const [phrase, setPhrase] = useState('');
-  const [authorName, setAuthorName] = useState('');
+  const [draft, setDraft] = useState<Draft>(emptyDraft);
+  const [placeholder, setPlaceholder] = useState(PLACEHOLDERS[0]);
   const [company, setCompany] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const phraseId = useId();
   const nameId = useId();
-  const firstField = useRef<HTMLInputElement>(null);
+  const storyId = useId();
+  const paperRef = useRef<HTMLDivElement>(null);
+  const phraseRef = useRef<HTMLTextAreaElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const coarsePointer = useMediaQuery('(pointer: coarse)');
+  const narrow = useMediaQuery('(max-width: 820px)');
+  const skipAutoFocus = coarsePointer || narrow;
+  const openedRef = useRef(false);
+
+  const phraseLength = draft.phrase.length;
+  const overLimit = phraseLength > PHRASE_MAX;
+  const nearLimit = phraseLength >= PHRASE_MAX - 12;
+  const canSubmit = draft.phrase.trim().length > 0 && !overLimit && !pending;
+
+  useFocusTrap(open, panel, () => {
+    if (!pending) onClose();
+  }, { closeOnEscape: !pending, initialFocus: skipAutoFocus ? 'none' : 'first' });
 
   useEffect(() => {
-    if (open) firstField.current?.focus();
+    if (!open) {
+      openedRef.current = false;
+      return;
+    }
+    if (openedRef.current) return;
+    openedRef.current = true;
+    setPlaceholder(PLACEHOLDERS[Math.floor(Math.random() * PLACEHOLDERS.length)]);
+    setError('');
   }, [open]);
+
+  useEffect(() => {
+    if (!open || skipAutoFocus) return;
+    const timer = window.setTimeout(() => phraseRef.current?.focus(), 20);
+    return () => window.clearTimeout(timer);
+  }, [open, skipAutoFocus]);
+
+  const paperClass = useMemo(() => `composer-paper paper-${draft.paperStyle}`, [draft.paperStyle]);
+
+  function update<K extends keyof Draft>(key: K, value: Draft[K]) {
+    setDraft((current) => ({ ...current, [key]: value }));
+  }
+
+  function clearDraft() {
+    setDraft(emptyDraft());
+    setCompany('');
+    setError('');
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (pending) return;
     onStart?.();
-    const phraseCheck = validatePhrase(phrase);
-    const nameCheck = validateAuthorName(authorName);
-    const issue = phraseCheck.issue || nameCheck.issue;
+    const phraseCheck = validatePhrase(draft.phrase);
+    const nameCheck = validateAuthorName(draft.authorName);
+    const storyCheck = validateStory(draft.story);
+    const paperCheck = validatePaperStyle(draft.paperStyle);
+    const issue = phraseCheck.issue || nameCheck.issue || storyCheck.issue || paperCheck.issue;
+    if (overLimit) {
+      setError(`Keep it to ${PHRASE_MAX} characters.`);
+      return;
+    }
     if (issue) {
       setError(issue.message);
       return;
@@ -53,24 +140,35 @@ export function ContributionNote({
     setError('');
     try {
       const note = await createContribution({
-        phrase,
-        authorName: authorName.trim() || 'Anonymous',
+        phrase: draft.phrase,
+        story: draft.story,
+        authorName: draft.authorName.trim() || 'Anonymous',
+        paperStyle: draft.paperStyle,
         company,
       });
       if ((apiMode() === 'mock' && reviewWantsPending()) || note.status !== 'published') {
         onPending('Pinned for review. A moderator will look before it goes on the wall.');
-        setPhrase('');
-        setAuthorName('');
+        clearDraft();
         onClose();
         return;
       }
-      const message = CONFIRMATIONS[note.phrase.length % CONFIRMATIONS.length];
-      onPinned(note, message);
-      setPhrase('');
-      setAuthorName('');
+      const from = paperRef.current?.getBoundingClientRect();
+      const flight = from ? {
+        from,
+        paperStyle: draft.paperStyle,
+        phrase: note.phrase,
+        authorName: note.authorName,
+      } : undefined;
+      onPinned(note, "Well, at least now the internet knows what you're missing.", flight);
+      clearDraft();
       onClose();
     } catch (err) {
-      setError(err instanceof ApiRequestError ? err.message : 'The note did not stick. Try again.');
+      const fallback = "Well, shit. We couldn't pin your note. Give it another try.";
+      if (err instanceof ApiRequestError && err.status < 500 && err.message) {
+        setError(err.message);
+      } else {
+        setError(fallback);
+      }
     } finally {
       setPending(false);
     }
@@ -78,41 +176,129 @@ export function ContributionNote({
 
   if (!open) return null;
 
-  return (
-    <Dialog titleId="composer-title" title="Oh shit, I don't have a..." onClose={onClose} fullscreen>
-      <form className="composer-form composer-page" onSubmit={onSubmit} noValidate>
-        <label htmlFor={phraseId}>The missing thing</label>
-        <input
-          ref={firstField}
-          id={phraseId}
-          name="phrase"
-          value={phrase}
-          maxLength={PHRASE_MAX}
-          onChange={(event) => setPhrase(event.target.value)}
-          placeholder="a 10mm socket"
-          autoComplete="off"
-          autoFocus
-        />
-        <label htmlFor={nameId}>Name <span>(optional)</span></label>
-        <input
-          id={nameId}
-          name="authorName"
-          value={authorName}
-          onChange={(event) => setAuthorName(event.target.value)}
-          placeholder="Name"
-          autoComplete="nickname"
-        />
-        <div className="honeypot" aria-hidden="true" hidden>
-          <label>
-            Company
-            <input name="company" value={company} onChange={(event) => setCompany(event.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" />
-          </label>
-        </div>
-        {error ? <p className="form-error" role="alert">{error}</p> : null}
-        <div className="composer-actions">
-          <button className="button" type="submit" disabled={pending}>{pending ? 'Pinning…' : 'Pin it'}</button>
-        </div>
-      </form>
-    </Dialog>
+  return createPortal(
+    <div
+      className="pin-dialog-backdrop"
+      role="presentation"
+      onClick={() => {
+        if (!pending) onClose();
+      }}
+    >
+      <div
+        ref={panel}
+        className="pin-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="composer-title"
+        aria-describedby="composer-help"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <button
+          type="button"
+          className="pin-dialog-close"
+          onClick={() => {
+            if (!pending) onClose();
+          }}
+          aria-label="Close"
+          disabled={pending}
+        >
+          ×
+        </button>
+        <h2 id="composer-title">What&apos;s missing?</h2>
+        <p id="composer-help" className="pin-dialog-help">Complete the sentence and add it to the wall.</p>
+        <form className="composer-form pin-composer" onSubmit={onSubmit} noValidate>
+          <div ref={paperRef} className={paperClass}>
+            <span className="pin pin-red composer-pin" aria-hidden="true" />
+            <p className="composer-prefix">Oh shit, I don&apos;t have a...</p>
+            <label className="sr-only" htmlFor={phraseId}>The missing thing</label>
+            <textarea
+              ref={phraseRef}
+              id={phraseId}
+              name="phrase"
+              className="composer-phrase"
+              value={draft.phrase}
+              rows={3}
+              placeholder={placeholder}
+              autoComplete="off"
+              spellCheck
+              onChange={(event) => update('phrase', event.target.value)}
+            />
+            <p className={overLimit ? 'composer-count is-over' : nearLimit ? 'composer-count is-near' : 'composer-count'}>
+              {phraseLength}/{PHRASE_MAX}
+            </p>
+            {overLimit ? <p className="composer-limit" role="alert">Keep it to {PHRASE_MAX} characters.</p> : null}
+            <div className="composer-sign">
+              <span aria-hidden="true">—</span>
+              <label className="sr-only" htmlFor={nameId}>Your name, optional</label>
+              <input
+                id={nameId}
+                name="authorName"
+                value={draft.authorName}
+                placeholder="Your name (optional)"
+                autoComplete="nickname"
+                onChange={(event) => update('authorName', event.target.value)}
+              />
+            </div>
+          </div>
+
+          <fieldset className="paper-picker">
+            <legend>Pick your paper</legend>
+            <div className="paper-swatches">
+              {COMPOSER_PAPER_STYLES.map((style) => (
+                <label key={style} className={style === draft.paperStyle ? 'paper-swatch is-selected' : 'paper-swatch'}>
+                  <input
+                    type="radio"
+                    name="paperStyle"
+                    value={style}
+                    checked={style === draft.paperStyle}
+                    onChange={() => update('paperStyle', style)}
+                  />
+                  <span className={`paper-swatch-face paper-${style}`} aria-hidden="true" />
+                  <span className="sr-only">{PAPER_STYLE_LABELS[style]}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <button
+            type="button"
+            className="story-toggle"
+            aria-expanded={draft.storyOpen}
+            aria-controls={storyId}
+            onClick={() => update('storyOpen', !draft.storyOpen)}
+          >
+            {draft.storyOpen ? 'Hide the story' : "+ There's a story behind this..."}
+          </button>
+          {draft.storyOpen ? (
+            <div className="story-editor">
+              <label htmlFor={storyId}>A little context</label>
+              <textarea
+                id={storyId}
+                name="story"
+                rows={3}
+                value={draft.story}
+                placeholder="Sometimes the missing thing is only half the story."
+                onChange={(event) => update('story', event.target.value)}
+              />
+              <p className="composer-count">{draft.story.length}/{STORY_MAX}</p>
+            </div>
+          ) : null}
+
+          <div className="honeypot" aria-hidden="true" hidden>
+            <label>
+              Company
+              <input name="company" value={company} onChange={(event) => setCompany(event.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" />
+            </label>
+          </div>
+          {error ? <p className="form-error" role="alert">{error}</p> : null}
+          <button className="pin-submit" type="submit" disabled={!canSubmit}>
+            <PinIcon />
+            {pending ? 'Pinning your note...' : 'Pin it to the board'}
+          </button>
+          <p className="pin-microcopy">Funny, serious, ridiculous or painfully relatable.</p>
+        </form>
+      </div>
+    </div>,
+    document.body,
   );
 }

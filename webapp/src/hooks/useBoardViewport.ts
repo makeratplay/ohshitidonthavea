@@ -27,6 +27,7 @@ export function useBoardViewport({
   heroWidth,
   heroHeight,
   belowHeroHeight = 0,
+  locked = false,
 }: {
   viewportRef: RefObject<HTMLElement | null>;
   boardWidth: number;
@@ -36,6 +37,7 @@ export function useBoardViewport({
   heroWidth: number;
   heroHeight: number;
   belowHeroHeight?: number;
+  locked?: boolean;
 }) {
   const [view, setView] = useState<BoardView>({ x: 0, y: 0, scale: 1 });
   const viewRef = useRef(view);
@@ -66,7 +68,9 @@ export function useBoardViewport({
   const heroScale = useCallback(() => {
     const { width, height } = viewportSize();
     const stackHeight = heroHeight + belowHeroHeight;
-    return clamp(Math.min((width - 48) / (heroWidth + 160), (height - 168) / (stackHeight + 36), 1), 0.36, 1);
+    const widthScale = (width - 24) / (heroWidth + 36);
+    const heightScale = (height - 176) / (stackHeight + 28);
+    return clamp(Math.min(widthScale, heightScale, 1), 0.42, 1);
   }, [belowHeroHeight, heroHeight, heroWidth, viewportSize]);
 
   const minScale = useCallback(() => Math.min(fitScale(), heroScale()), [fitScale, heroScale]);
@@ -133,16 +137,18 @@ export function useBoardViewport({
     const node = viewportRef.current;
     if (!node) return;
     const onWheel = (event: WheelEvent) => {
+      if (locked) return;
       event.preventDefault();
       const factor = event.deltaY < 0 ? 1.08 : 1 / 1.08;
       zoomAt(event.clientX, event.clientY, viewRef.current.scale * factor);
     };
     node.addEventListener('wheel', onWheel, { passive: false });
     return () => node.removeEventListener('wheel', onWheel);
-  }, [viewportRef, zoomAt]);
+  }, [locked, viewportRef, zoomAt]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (locked) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
       if (event.key === '+' || event.key === '=') {
@@ -172,9 +178,10 @@ export function useBoardViewport({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [applyView, centerHero, fitBoard, zoomBy]);
+  }, [applyView, centerHero, fitBoard, locked, zoomBy]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLElement>) => {
+    if (locked) return;
     if (event.button !== 0 && event.pointerType === 'mouse') return;
     const target = event.target as HTMLElement;
     if (target.closest('button, a, input, textarea, select, [role="dialog"]')) return;
@@ -251,8 +258,17 @@ export function useBoardViewport({
     zoomOut: () => zoomBy(1 / 1.16),
     panTo: (boardX: number, boardY: number) => {
       userMoved.current = true;
-      centerOn(boardX, boardY, Math.max(viewRef.current.scale, heroScale()));
+      centerOn(boardX, boardY, viewRef.current.scale);
     },
+    revealNote: (boardX: number, boardY: number, noteWidth: number, noteHeight: number) => {
+      userMoved.current = true;
+      const { width, height } = viewportSize();
+      const current = viewRef.current.scale;
+      const fit = Math.min((width - 72) / noteWidth, (height - 140) / noteHeight, current);
+      const nextScale = fit < 0.72 ? Math.max(fit, minScale()) : current;
+      centerOn(boardX, boardY, nextScale);
+    },
+    getView: () => viewRef.current,
     onPointerDown,
     onPointerMove,
     onPointerUp: endPointer,

@@ -20,7 +20,7 @@ export function Dialog({
   tone?: 'light' | 'dark';
 }) {
   const panel = useRef<HTMLDivElement>(null);
-  useFocusTrap(true, panel, onClose);
+  useFocusTrap(true, panel, onClose, { closeOnEscape: true });
 
   const toneClass = tone === 'dark' ? ' dark' : '';
   const backdropClass = fullscreen ? `dialog-backdrop fullscreen${toneClass}` : sheet ? 'dialog-backdrop sheet' : 'dialog-backdrop';

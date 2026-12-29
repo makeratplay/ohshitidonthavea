@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { moderateText } from '../../shared/moderation';
-import { normalizePhrase, validateAuthorName, validatePhrase, validateStory } from '../../shared/validation';
+import { normalizePhrase, validateAuthorName, validatePaperStyle, validatePhrase, validateStory } from '../../shared/validation';
 import { decodeCursor, encodeCursor } from '../src/repositories/contribution-repository';
 
 test('phrase validation accepts a shop sentence and rejects contact details', () => {
@@ -17,6 +17,13 @@ test('story and name rules stay short and optional', () => {
   assert.equal(validateAuthorName('').authorName, 'Anonymous');
   assert.equal(validateAuthorName('Lee').authorName, 'Lee');
   assert.equal(validateAuthorName('Lee 2').issue?.field, 'authorName');
+});
+
+test('paper style is optional and must be one of the known papers', () => {
+  assert.deepEqual(validatePaperStyle(undefined), {});
+  assert.equal(validatePaperStyle('kraft').paperStyle, 'kraft');
+  assert.equal(validatePaperStyle('neon-gradient').issue?.field, 'paperStyle');
+  assert.equal(validatePaperStyle('url(#hack)').issue?.field, 'paperStyle');
 });
 
 test('duplicate phrases normalize punctuation and case', () => {

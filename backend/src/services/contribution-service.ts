@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { moderateText } from '../../../shared/moderation';
 import type { BoardSort, CreateContributionRequest, ListContributionsResponse } from '../../../shared/types';
-import { normalizePhrase, validateAuthorName, validatePhrase, validateStory } from '../../../shared/validation';
+import { normalizePhrase, validateAuthorName, validatePaperStyle, validatePhrase, validateStory } from '../../../shared/validation';
 import { ApiError } from '../utils/errors';
 import { listPublished, publishedRecord, putContribution } from '../repositories/contribution-repository';
 import { toContribution } from '../models/records';
@@ -20,7 +20,8 @@ export async function createContribution(body: CreateContributionRequest, finger
   const phrase = validatePhrase(body.phrase);
   const story = validateStory(body.story);
   const author = validateAuthorName(body.authorName);
-  const issue = phrase.issue || story.issue || author.issue;
+  const paper = validatePaperStyle(body.paperStyle);
+  const issue = phrase.issue || story.issue || author.issue || paper.issue;
   if (issue) throw new ApiError(400, 'invalid_input', issue.message);
 
   const moderation = moderateText(phrase.phrase, story.story, author.authorName);
@@ -33,6 +34,7 @@ export async function createContribution(body: CreateContributionRequest, finger
     phrase: phrase.phrase,
     story: story.story,
     authorName: author.authorName,
+    ...(paper.paperStyle ? { paperStyle: paper.paperStyle } : {}),
     createdAt: new Date().toISOString(),
     reactions: { same: 0, oof: 0, ha: 0 },
     normalizedPhrase: normalizePhrase(phrase.phrase),

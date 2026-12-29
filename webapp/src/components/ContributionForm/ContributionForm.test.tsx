@@ -13,8 +13,42 @@ test('asks for the missing thing before pinning a blank note', async () => {
     />,
   );
   expect(screen.getByLabelText(/The missing thing/)).toBeInTheDocument();
-  expect(screen.getByLabelText(/Name/)).toBeInTheDocument();
+  expect(screen.getByLabelText(/Your name, optional/)).toBeInTheDocument();
   expect(screen.queryByLabelText(/A little context/)).not.toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Pin it' }));
+  expect(screen.getByRole('button', { name: /Pin it to the board/i })).toBeDisabled();
+  await user.type(screen.getByLabelText(/The missing thing/), 'x');
+  await user.click(screen.getByRole('button', { name: /Pin it to the board/i }));
   expect(screen.getByRole('alert')).toHaveTextContent('Give the missing thing a few letters at least.');
+});
+
+test('keeps a draft and chosen paper after the dialog is closed', async () => {
+  const user = userEvent.setup();
+  const { rerender } = render(
+    <ContributionNote
+      open
+      onClose={() => undefined}
+      onPinned={() => undefined}
+      onPending={() => undefined}
+    />,
+  );
+  await user.type(screen.getByLabelText(/The missing thing/), 'plan B');
+  await user.click(screen.getByLabelText(/Kraft paper/i));
+  rerender(
+    <ContributionNote
+      open={false}
+      onClose={() => undefined}
+      onPinned={() => undefined}
+      onPending={() => undefined}
+    />,
+  );
+  rerender(
+    <ContributionNote
+      open
+      onClose={() => undefined}
+      onPinned={() => undefined}
+      onPending={() => undefined}
+    />,
+  );
+  expect(screen.getByLabelText(/The missing thing/)).toHaveValue('plan B');
+  expect(screen.getByLabelText(/Kraft paper/i)).toBeChecked();
 });

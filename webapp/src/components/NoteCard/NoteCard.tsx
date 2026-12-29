@@ -11,7 +11,7 @@ export function NoteCard({
   highlighted?: boolean;
   onReact: (id: string, kind: ReactionKind) => void;
 }) {
-  const look = noteAppearance(note.id);
+  const look = noteAppearance(note.id, note.paperStyle);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const count = relatableCount(note);
   const pressed = viewerMarkedMeToo(note);

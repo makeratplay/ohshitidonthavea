@@ -1,10 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Contribution, ReactionKind } from '@shared/types';
 import { BulletinBoard } from '../components/BulletinBoard/BulletinBoard';
-import { ContributionNote } from '../components/ContributionNote/ContributionNote';
+import { ContributionNote, type PinFlightStart } from '../components/ContributionNote/ContributionNote';
 import { DisclaimerNotice } from '../components/DisclaimerNotice/DisclaimerNotice';
 import { HeaderSign } from '../components/HeaderSign/HeaderSign';
-import { VisitorCounter } from '../components/VisitorCounter/VisitorCounter';
 import { useBoard } from '../hooks/useBoard';
 import { useStatistics } from '../hooks/useStatistics';
 import { ApiRequestError, reactToContribution } from '../services/api';
@@ -17,6 +16,7 @@ export function HomePage() {
   const [notice, setNotice] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
   const [highlightId, setHighlightId] = useState<string | null>(null);
+  const [pendingFlight, setPendingFlight] = useState<(PinFlightStart & { noteId: string }) | null>(null);
 
   useEffect(() => {
     document.body.classList.add('board-page');
@@ -30,9 +30,15 @@ export function HomePage() {
 
   useEffect(() => {
     if (!highlightId) return;
-    const timer = window.setTimeout(() => setHighlightId(null), 2400);
+    const timer = window.setTimeout(() => setHighlightId(null), 2000);
     return () => window.clearTimeout(timer);
   }, [highlightId]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(''), 4000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   async function onReact(id: string, kind: ReactionKind) {
     setNotice('');
@@ -44,16 +50,17 @@ export function HomePage() {
     }
   }
 
-  function onPinned(note: Contribution, message: string) {
+  const closeComposer = useCallback(() => setComposerOpen(false), []);
+  const openComposer = useCallback(() => setComposerOpen(true), []);
+  const finishFlight = useCallback(() => setPendingFlight(null), []);
+
+  function onPinned(note: Contribution, message: string, flight?: PinFlightStart) {
     stats.refresh();
     board.prepend(note);
     setHighlightId(note.id);
     setNotice(message);
+    if (flight) setPendingFlight({ ...flight, noteId: note.id });
     window.setTimeout(() => document.getElementById(`note-${note.id}`)?.focus(), 50);
-  }
-
-  function openComposer() {
-    setComposerOpen(true);
   }
 
   return (
@@ -69,22 +76,26 @@ export function HomePage() {
         hasMore={Boolean(board.nextCursor)}
         loadingMore={board.loadingMore}
         highlightId={highlightId}
+        composerOpen={composerOpen}
+        pendingFlight={pendingFlight}
         hero={(
           <HeaderSign
             notes={board.items}
             publishedCount={stats.statistics?.publishedCount ?? (board.status === 'ready' ? board.items.length : null)}
-            visitNote={<VisitorCounter statistics={stats.statistics} error={stats.error} />}
+            composerOpen={composerOpen}
+            onPin={openComposer}
           />
         )}
-        disclaimer={<DisclaimerNotice />}
+        disclaimer={<DisclaimerNotice statistics={stats.statistics} error={stats.error} />}
         onAddNote={openComposer}
         onRetry={() => void board.reload()}
         onLoadMore={() => void board.loadMore()}
         onReact={onReact}
+        onFlightDone={finishFlight}
       />
       <ContributionNote
         open={composerOpen}
-        onClose={() => setComposerOpen(false)}
+        onClose={closeComposer}
         onStart={() => setNotice('')}
         onPinned={onPinned}
         onPending={(message) => { setNotice(message); stats.refresh(); }}

@@ -8,8 +8,10 @@ test('the sample board starts with notes and rejects a duplicate phrase', async 
   const first = await mockList('new');
   expect(first.items.length).toBeGreaterThan(5);
   await expect(mockCreate({ phrase: 'alibi for the locked garage' })).rejects.toThrow('already on the board');
-  const created = await mockCreate({ phrase: 'a dry pencil', authorName: 'Lee' });
+  const created = await mockCreate({ phrase: 'a dry pencil', authorName: 'Lee', paperStyle: 'kraft' });
   expect(created.phrase).toBe('a dry pencil');
+  expect(created.paperStyle).toBe('kraft');
+  await expect(mockCreate({ phrase: 'a spare clamp', paperStyle: 'neon' as never })).rejects.toThrow('Pick one of the papers');
 });
 
 test('a visitor can undo Me too without losing the note', async () => {

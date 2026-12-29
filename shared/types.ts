@@ -1,3 +1,7 @@
+import type { PaperStyle } from './paper';
+
+export type { PaperStyle };
+
 export type ContributionStatus = 'published' | 'removed';
 
 export type ReactionKind = 'same' | 'oof' | 'ha';
@@ -20,6 +24,8 @@ export interface Contribution {
   createdAt: string;
   reactions: ReactionCounts;
   status: ContributionStatus;
+  /** Optional visitor-chosen paper. Older notes omit this and keep hash-based paper. */
+  paperStyle?: PaperStyle;
   /** Reactions this browser has already added. Present on mock and live responses. */
   viewerReactions?: ReactionKind[];
 }
@@ -28,6 +34,7 @@ export interface CreateContributionRequest {
   phrase: string;
   story?: string;
   authorName?: string;
+  paperStyle?: PaperStyle;
   /** Honeypot. Humans leave this empty. */
   company?: string;
 }

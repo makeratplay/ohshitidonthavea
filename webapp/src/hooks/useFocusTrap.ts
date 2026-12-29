@@ -1,19 +1,30 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function useFocusTrap(active: boolean, ref: RefObject<HTMLElement | null>, onClose: () => void) {
+export function useFocusTrap(
+  active: boolean,
+  ref: RefObject<HTMLElement | null>,
+  onClose: () => void,
+  options?: { closeOnEscape?: boolean; initialFocus?: 'first' | 'none' },
+) {
+  const onCloseRef = useRef(onClose);
+  const optionsRef = useRef(options);
+  onCloseRef.current = onClose;
+  optionsRef.current = options;
+
   useEffect(() => {
     if (!active) return;
     const node = ref.current;
     const previously = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const items = () => [...(node?.querySelectorAll<HTMLElement>(FOCUSABLE) || [])].filter((el) => el.tabIndex !== -1 && !el.closest('[aria-hidden="true"]'));
-    items()[0]?.focus();
+    if (optionsRef.current?.initialFocus !== 'none') items()[0]?.focus();
 
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        if (optionsRef.current?.closeOnEscape === false) return;
+        onCloseRef.current();
         return;
       }
       if (event.key !== 'Tab') return;
@@ -35,5 +46,5 @@ export function useFocusTrap(active: boolean, ref: RefObject<HTMLElement | null>
       document.removeEventListener('keydown', onKey);
       previously?.focus();
     };
-  }, [active, onClose, ref]);
+  }, [active, ref]);
 }

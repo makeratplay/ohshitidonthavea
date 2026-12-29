@@ -10,7 +10,7 @@ import type {
   ReportReason,
   Statistics,
 } from '@shared/types';
-import { normalizePhrase, validateAuthorName, validatePhrase, validateReportDetail, validateStory } from '@shared/validation';
+import { normalizePhrase, validateAuthorName, validatePaperStyle, validatePhrase, validateReportDetail, validateStory } from '@shared/validation';
 
 const STORE_KEY = 'ohshitidonthavea.mock.v4';
 const PAGE_SIZE = 24;
@@ -210,7 +210,8 @@ export async function mockCreate(body: CreateContributionRequest): Promise<Contr
   const phrase = validatePhrase(body.phrase);
   const story = validateStory(body.story);
   const author = validateAuthorName(body.authorName);
-  const issue = phrase.issue || story.issue || author.issue;
+  const paper = validatePaperStyle(body.paperStyle);
+  const issue = phrase.issue || story.issue || author.issue || paper.issue;
   if (issue) throw new ApiRequestError(400, 'invalid_input', issue.message);
   const moderation = moderateText(phrase.phrase, story.story, author.authorName);
   if (!moderation.allowed) throw new ApiRequestError(400, 'rejected', moderation.reason || 'That note cannot go on the board.');
@@ -225,6 +226,7 @@ export async function mockCreate(body: CreateContributionRequest): Promise<Contr
     phrase: phrase.phrase,
     story: story.story,
     authorName: author.authorName,
+    ...(paper.paperStyle ? { paperStyle: paper.paperStyle } : {}),
     createdAt: new Date().toISOString(),
     reactions: { same: 0, oof: 0, ha: 0 },
     status: 'published',

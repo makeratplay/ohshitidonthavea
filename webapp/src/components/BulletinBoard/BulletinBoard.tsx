@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Contribution, ReactionKind } from '@shared/types';
 import { useBoardViewport } from '../../hooks/useBoardViewport';
+import { usePrefersReducedMotion } from '../../hooks/usePrefersReducedMotion';
 import {
   DISCLAIMER_SIZE,
   LOAD_MORE_SIZE,
@@ -9,7 +10,10 @@ import {
   itemMap,
   layoutBoard,
 } from '../../lib/board-layout';
+import { noteAppearance } from '../../lib/note-style';
 import { NoteCard } from '../NoteCard/NoteCard';
+import { NotePinningTransition, type PinFlight } from '../NotePinningTransition/NotePinningTransition';
+import type { PinFlightStart } from '../ContributionNote/ContributionNote';
 
 export function BulletinBoard({
   items,
@@ -18,12 +22,15 @@ export function BulletinBoard({
   hasMore,
   loadingMore,
   highlightId,
+  composerOpen,
+  pendingFlight,
   disclaimer,
   hero,
   onAddNote,
   onRetry,
   onLoadMore,
   onReact,
+  onFlightDone,
 }: {
   items: Contribution[];
   status: 'loading' | 'ready' | 'error';
@@ -31,14 +38,19 @@ export function BulletinBoard({
   hasMore: boolean;
   loadingMore: boolean;
   highlightId: string | null;
+  composerOpen: boolean;
+  pendingFlight: (PinFlightStart & { noteId: string }) | null;
   disclaimer: ReactNode;
   hero: ReactNode;
   onAddNote: () => void;
   onRetry: () => void;
   onLoadMore: () => void;
   onReact: (id: string, kind: ReactionKind) => void;
+  onFlightDone: () => void;
 }) {
   const viewportRef = useRef<HTMLDivElement>(null);
+  const reducedMotion = usePrefersReducedMotion();
+  const [flight, setFlight] = useState<PinFlight | null>(null);
   const layout = useMemo(() => {
     const boardItems = [
       { id: 'disclaimer', ...DISCLAIMER_SIZE },
@@ -68,23 +80,61 @@ export function BulletinBoard({
     heroWidth: layout.hero.width,
     heroHeight: layout.hero.height,
     belowHeroHeight: DISCLAIMER_SIZE.height + 22,
+    locked: composerOpen,
   });
 
   useEffect(() => {
     if (!highlightId) return;
     const note = placed.get(highlightId);
     if (!note) return;
-    viewport.panTo(note.x + note.width / 2, note.y + note.height / 2);
+    viewport.revealNote(note.x + note.width / 2, note.y + note.height / 2, note.width, note.height);
     // Pan only when a newly pinned note should come into view.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [highlightId, placed]);
 
+  useEffect(() => {
+    if (!pendingFlight) {
+      setFlight(null);
+      return;
+    }
+    if (reducedMotion) {
+      onFlightDone();
+      return;
+    }
+    const slot = placed.get(pendingFlight.noteId);
+    if (!slot) return;
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      const target = document.getElementById(`note-${pendingFlight.noteId}`);
+      if (!target || cancelled) {
+        onFlightDone();
+        return;
+      }
+      const to = target.getBoundingClientRect();
+      const look = noteAppearance(pendingFlight.noteId, pendingFlight.paperStyle);
+      setFlight({
+        noteId: pendingFlight.noteId,
+        from: pendingFlight.from,
+        to,
+        paperStyle: pendingFlight.paperStyle,
+        phrase: pendingFlight.phrase,
+        authorName: pendingFlight.authorName,
+        tilt: look.tilt,
+      });
+    }, 40);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [onFlightDone, pendingFlight, placed, reducedMotion]);
+
   const disclaimerPlace = placed.get('disclaimer');
   const statusPlace = placed.get('status');
   const loadMorePlace = placed.get('load-more');
+  const hidingId = flight?.noteId ?? pendingFlight?.noteId ?? null;
 
   return (
-    <section className="board-stage" aria-labelledby="board-title">
+    <section className="board-stage" aria-labelledby="board-title" {...(composerOpen ? { inert: '' } : {})}>
       <h2 id="board-title" className="sr-only">The Wall of Missing Things</h2>
       <div
         ref={viewportRef}
@@ -164,12 +214,12 @@ export function BulletinBoard({
             return (
               <div
                 key={note.id}
-                className="board-slot"
+                className={note.id === hidingId ? 'board-slot is-pinning' : 'board-slot'}
                 style={{ left: slot.x, top: slot.y, width: slot.width }}
               >
                 <NoteCard
                   note={note}
-                  highlighted={note.id === highlightId}
+                  highlighted={note.id === highlightId && note.id !== hidingId}
                   onReact={onReact}
                 />
               </div>
@@ -188,22 +238,25 @@ export function BulletinBoard({
         </div>
       </div>
 
-      <div className="board-dock" role="toolbar" aria-label="Board controls">
-        <div className="board-dock-zoom" role="group" aria-label="Board zoom">
-          <button type="button" className="dock-button" onClick={viewport.zoomOut} aria-label="Zoom out">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
-          </button>
-          <button type="button" className="dock-button" onClick={viewport.zoomIn} aria-label="Zoom in">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-          </button>
-          <button type="button" className="dock-button dock-label" onClick={viewport.centerHero}>
-            Reset
+      {composerOpen ? null : (
+        <div className="board-dock" role="toolbar" aria-label="Board controls">
+          <div className="board-dock-zoom" role="group" aria-label="Board zoom">
+            <button type="button" className="dock-button" onClick={viewport.zoomOut} aria-label="Zoom out">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+            </button>
+            <button type="button" className="dock-button" onClick={viewport.zoomIn} aria-label="Zoom in">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            </button>
+            <button type="button" className="dock-button dock-label" onClick={viewport.centerHero}>
+              Reset
+            </button>
+          </div>
+          <button type="button" className="dock-pin" onClick={onAddNote}>
+            Pin a note
           </button>
         </div>
-        <button type="button" className="dock-pin" onClick={onAddNote}>
-          Pin a note
-        </button>
-      </div>
+      )}
+      {flight ? <NotePinningTransition flight={flight} onDone={onFlightDone} /> : null}
     </section>
   );
 }

@@ -1,3 +1,4 @@
+import { isPaperStyle, type PaperStyle } from './paper';
 import { ANONYMOUS_AUTHOR, REACTION_KINDS, REPORT_REASONS, type ReactionKind, type ReportReason } from './types';
 
 export const PHRASE_MIN = 2;
@@ -66,6 +67,14 @@ export function validateAuthorName(raw: unknown): { authorName: string; issue?: 
   if (authorName.length > NAME_MAX) return { authorName, issue: { field: 'authorName', message: `Keep the name to ${NAME_MAX} characters.` } };
   if (!NAME_CHARS.test(authorName)) return { authorName, issue: { field: 'authorName', message: 'Use a short name, with letters only.' } };
   return { authorName };
+}
+
+export function validatePaperStyle(raw: unknown): { paperStyle?: PaperStyle; issue?: FieldIssue } {
+  if (raw === undefined || raw === null || raw === '') return {};
+  if (!isPaperStyle(raw)) {
+    return { issue: { field: 'paperStyle', message: 'Pick one of the papers on the stack.' } };
+  }
+  return { paperStyle: raw };
 }
 
 export function isReactionKind(value: unknown): value is ReactionKind {

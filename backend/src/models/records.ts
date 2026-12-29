@@ -1,4 +1,4 @@
-import type { Contribution, ContributionStatus, ReactionCounts, ReactionKind, ReportReason } from '../../../shared/types';
+import type { Contribution, ContributionStatus, PaperStyle, ReactionCounts, ReactionKind, ReportReason } from '../../../shared/types';
 
 export interface ContributionRecord {
   pk: string;
@@ -11,6 +11,7 @@ export interface ContributionRecord {
   phrase: string;
   story?: string;
   authorName: string;
+  paperStyle?: PaperStyle;
   createdAt: string;
   reactions: ReactionCounts;
   reactionScore: number;
@@ -33,6 +34,7 @@ export function toContribution(record: ContributionRecord, viewerReactions?: Rea
     phrase: record.phrase,
     story: record.story,
     authorName: record.authorName,
+    paperStyle: record.paperStyle,
     createdAt: record.createdAt,
     reactions: record.reactions,
     status: record.status,
