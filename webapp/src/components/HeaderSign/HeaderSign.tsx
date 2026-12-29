@@ -1,7 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Contribution } from '@shared/types';
 
-export function HeaderSign({ notes }: { notes: Contribution[] }) {
+export function HeaderSign({
+  notes,
+  publishedCount,
+  visitNote,
+}: {
+  notes: Contribution[];
+  publishedCount: number | null;
+  visitNote: ReactNode;
+}) {
   const [index, setIndex] = useState(0);
   const picked = useRef(false);
 
@@ -26,6 +34,7 @@ export function HeaderSign({ notes }: { notes: Contribution[] }) {
         <span className="screw screw-bl" aria-hidden="true" />
         <span className="screw screw-br" aria-hidden="true" />
         <p className="sign-kicker" id="site-title">Oh shit, I don&apos;t have a...</p>
+        <p className="sign-domain">.com</p>
         <p className="sign-phrase" key={phrase}>
           {phrase}
           {phrase.endsWith('.') || phrase.endsWith('!') || phrase.endsWith('?') ? '' : '.'}
@@ -45,6 +54,12 @@ export function HeaderSign({ notes }: { notes: Contribution[] }) {
           </button>
         </div>
         <p className="sign-tagline">Every great project is missing something.</p>
+        <div className="sign-stats">
+          <p className="note-count">
+            {publishedCount === null ? 'Counting the notes…' : `${publishedCount.toLocaleString()} notes pinned`}
+          </p>
+          {visitNote}
+        </div>
       </div>
     </header>
   );

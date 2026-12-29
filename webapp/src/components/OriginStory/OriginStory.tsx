@@ -1,8 +1,9 @@
 import { Dialog } from '../Dialog/Dialog';
+import { MakerAtPlayLink } from '../MakerAtPlayLink/MakerAtPlayLink';
 
 export function OriginStory({ onClose }: { onClose: () => void }) {
   return (
-    <Dialog titleId="origin-title" title="Why does this website exist?" onClose={onClose}>
+    <Dialog titleId="origin-title" title="Why does this website exist?" onClose={onClose} fullscreen>
       <div className="origin-copy">
         <p>I was watching an Acme Supply Co. video when I decided to pause and actually read the disclaimer.</p>
         <p>Buried in the fine print was a website address: ohshitidonthavea.com.</p>
@@ -20,15 +21,15 @@ export function OriginStory({ onClose }: { onClose: () => void }) {
           <br />
           Maker at Play
         </p>
+        <p>This website is an unofficial fan-created project inspired by a disclaimer in an Acme Supply Co. video.</p>
+        <p>Acme Supply Co. did not create, endorse, or operate this website.</p>
         <p>
           Acme Supply Co. on YouTube:{' '}
           <a href="https://www.youtube.com/@acmesupplyco./videos" rel="noreferrer">
             youtube.com/@acmesupplyco
           </a>
         </p>
-        <p className="fine-print">
-          This is an unofficial fan-created project. Acme Supply Co. did not create, endorse, or operate this website.
-        </p>
+        <MakerAtPlayLink className="maker-logo-link origin-logo" />
       </div>
     </Dialog>
   );

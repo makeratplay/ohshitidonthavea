@@ -36,8 +36,11 @@ The site is a public corkboard. Each note finishes the sentence "Oh shit, I don'
 ## Visual
 
 - The page reads as a workshop bulletin board: painted wall, yellow caution sign, cork surface, and varied paper notes.
-- The unfinished sentence is the compact industrial header, with a featured contribution in the blank.
-- Desktop shows four or five note columns. Narrow screens use two columns or one, and drop the tilt.
+- On open, desktop and mobile both center the hero sign that reads "Oh shit, I don't have a... .com". The hero also shows the pinned-note count and the visit count.
+- Notes sit around that hero as post-its on a corkboard larger than the viewport. Visitors drag in any direction to see more of the wall, and zoom in or out.
+- Why this website exists opens as a full-screen page and includes the unofficial fan-project disclaimer. Pinning a note also uses a full-screen page, with the optional context field always visible.
+- The Maker at Play logo stays visible on desktop and mobile. The same logo and link also appear on the disclaimer card and in the origin-story page.
+- Board controls include zoom, Reset, and Pin a note. Reset returns the view to the centered hero.
 - Empty, loading, and error states are written in the same voice as the rest of the page.
 - Local development uses sample notes and says so on the page.
 

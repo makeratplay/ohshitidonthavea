@@ -31,7 +31,6 @@ export function ContributionNote({
   const [story, setStory] = useState('');
   const [authorName, setAuthorName] = useState('');
   const [company, setCompany] = useState('');
-  const [showStory, setShowStory] = useState(false);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const phraseId = useId();
@@ -60,7 +59,7 @@ export function ContributionNote({
     try {
       const note = await createContribution({
         phrase,
-        story: showStory ? story : undefined,
+        story: story.trim() || undefined,
         authorName: authorName.trim() || 'Anonymous',
         company,
       });
@@ -69,7 +68,6 @@ export function ContributionNote({
         setPhrase('');
         setStory('');
         setAuthorName('');
-        setShowStory(false);
         onClose();
         return;
       }
@@ -78,7 +76,6 @@ export function ContributionNote({
       setPhrase('');
       setStory('');
       setAuthorName('');
-      setShowStory(false);
       onClose();
     } catch (err) {
       setError(err instanceof ApiRequestError ? err.message : 'The note did not stick. Try again.');
@@ -99,9 +96,9 @@ export function ContributionNote({
         </button>
       </article>
       {open ? (
-        <Dialog titleId="composer-title" title="Oh shit, I don't have a..." onClose={onClose}>
-          <form className="composer-form" onSubmit={onSubmit} noValidate>
-            <label className="sr-only" htmlFor={phraseId}>The missing thing</label>
+        <Dialog titleId="composer-title" title="Oh shit, I don't have a..." onClose={onClose} fullscreen>
+          <form className="composer-form composer-page" onSubmit={onSubmit} noValidate>
+            <label htmlFor={phraseId}>The missing thing</label>
             <input
               ref={firstField}
               id={phraseId}
@@ -113,33 +110,25 @@ export function ContributionNote({
               autoComplete="off"
               autoFocus
             />
-            <label className="sr-only" htmlFor={nameId}>Name</label>
+            <label htmlFor={nameId}>Name <span>(optional)</span></label>
             <input
               id={nameId}
               name="authorName"
               value={authorName}
               onChange={(event) => setAuthorName(event.target.value)}
-              placeholder="Name (optional)"
+              placeholder="Name"
               autoComplete="nickname"
             />
-            {showStory ? (
-              <>
-                <label className="sr-only" htmlFor={storyId}>A little context</label>
-                <textarea
-                  id={storyId}
-                  name="story"
-                  value={story}
-                  maxLength={STORY_MAX}
-                  onChange={(event) => setStory(event.target.value)}
-                  placeholder="A little context (optional)"
-                  rows={3}
-                />
-              </>
-            ) : (
-              <button type="button" className="text-button" onClick={() => setShowStory(true)}>
-                Add context
-              </button>
-            )}
+            <label htmlFor={storyId}>A little context <span>(optional)</span></label>
+            <textarea
+              id={storyId}
+              name="story"
+              value={story}
+              maxLength={STORY_MAX}
+              onChange={(event) => setStory(event.target.value)}
+              placeholder="A little context"
+              rows={5}
+            />
             <div className="honeypot" aria-hidden="true" hidden>
               <label>
                 Company

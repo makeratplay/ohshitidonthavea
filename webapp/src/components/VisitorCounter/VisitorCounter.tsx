@@ -6,7 +6,6 @@ export function VisitorCounter({ statistics, error }: { statistics: Statistics |
   return (
     <p className="visit-note">
       People who actually read the fine print: <strong>{statistics.visitCount.toLocaleString()}</strong>
-      <span className="visit-clarify"> Approximate website visits.</span>
     </p>
   );
 }

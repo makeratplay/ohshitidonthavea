@@ -1,21 +1,29 @@
-import type { ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { Contribution, ReactionKind } from '@shared/types';
+import { useBoardViewport } from '../../hooks/useBoardViewport';
+import {
+  COMPOSER_SIZE,
+  DISCLAIMER_SIZE,
+  LOAD_MORE_SIZE,
+  NOTE_SIZE,
+  STATUS_SIZE,
+  itemMap,
+  layoutBoard,
+} from '../../lib/board-layout';
 import { NoteCard } from '../NoteCard/NoteCard';
-
-export type BoardOrder = 'latest' | 'relatable' | 'shuffle';
 
 export function BulletinBoard({
   items,
   status,
   error,
-  order,
-  publishedCount,
-  visitNote,
   hasMore,
   loadingMore,
   highlightId,
   composer,
-  onOrder,
+  disclaimer,
+  hero,
+  footer,
+  onAddNote,
   onRetry,
   onLoadMore,
   onReact,
@@ -23,68 +31,196 @@ export function BulletinBoard({
   items: Contribution[];
   status: 'loading' | 'ready' | 'error';
   error: string;
-  order: BoardOrder;
-  publishedCount: number | null;
-  visitNote: ReactNode;
   hasMore: boolean;
   loadingMore: boolean;
   highlightId: string | null;
   composer: ReactNode;
-  onOrder: (order: BoardOrder) => void;
+  disclaimer: ReactNode;
+  hero: ReactNode;
+  footer: ReactNode;
+  onAddNote: () => void;
   onRetry: () => void;
   onLoadMore: () => void;
   onReact: (id: string, kind: ReactionKind) => void;
 }) {
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const layout = useMemo(() => {
+    const boardItems = [
+      { id: 'disclaimer', ...DISCLAIMER_SIZE },
+      { id: 'composer', ...COMPOSER_SIZE },
+    ];
+    if (status === 'loading') {
+      boardItems.push(
+        { id: 'status', ...STATUS_SIZE },
+        { id: 'skeleton-1', ...NOTE_SIZE },
+        { id: 'skeleton-2', ...NOTE_SIZE },
+        { id: 'skeleton-3', ...NOTE_SIZE },
+      );
+    } else if (status === 'error' || (status === 'ready' && items.length === 0)) {
+      boardItems.push({ id: 'status', ...STATUS_SIZE });
+    } else {
+      boardItems.push(...items.map((note) => ({ id: note.id, ...NOTE_SIZE })));
+      if (hasMore) boardItems.push({ id: 'load-more', ...LOAD_MORE_SIZE });
+    }
+    return layoutBoard(boardItems);
+  }, [hasMore, items, status]);
+  const placed = useMemo(() => itemMap(layout), [layout]);
+  const viewport = useBoardViewport({
+    viewportRef,
+    boardWidth: layout.width,
+    boardHeight: layout.height,
+    heroCenterX: layout.hero.x + layout.hero.width / 2,
+    heroCenterY: layout.hero.y + layout.hero.height / 2,
+    heroWidth: layout.hero.width,
+    heroHeight: layout.hero.height,
+  });
+
+  useEffect(() => {
+    if (!highlightId) return;
+    const note = placed.get(highlightId);
+    if (!note) return;
+    viewport.panTo(note.x + note.width / 2, note.y + note.height / 2);
+    // Pan only when a newly pinned note should come into view.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlightId, placed]);
+
+  const disclaimerPlace = placed.get('disclaimer');
+  const composerPlace = placed.get('composer');
+  const statusPlace = placed.get('status');
+  const loadMorePlace = placed.get('load-more');
+
   return (
-    <section className="board-wrap" aria-labelledby="board-title">
-      <div className="board-toolbar">
-        <div>
-          <h2 id="board-title">The Wall of Missing Things</h2>
-          <p className="note-count">
-            {publishedCount === null ? 'Counting the notes…' : `${publishedCount.toLocaleString()} notes pinned`}
-          </p>
-          {visitNote}
-        </div>
-        <div className="sorts" role="tablist" aria-label="Sort notes">
-          <button type="button" role="tab" aria-selected={order === 'latest'} onClick={() => onOrder('latest')}>Latest</button>
-          <button type="button" role="tab" aria-selected={order === 'relatable'} onClick={() => onOrder('relatable')}>Most Relatable</button>
-          <button type="button" role="tab" aria-selected={order === 'shuffle'} onClick={() => onOrder('shuffle')}>Shuffle</button>
-        </div>
-      </div>
-      <div className="board">
-        <div className="board-notes">
-          {composer}
-          {status === 'loading' ? (
-            <>
-              <p className="board-status">Reading the notes…</p>
-              {Array.from({ length: 3 }, (_, index) => <div key={index} className="note skeleton" aria-hidden="true" />)}
-            </>
+    <section className="board-stage" aria-labelledby="board-title">
+      <h2 id="board-title" className="sr-only">The Wall of Missing Things</h2>
+      <div
+        ref={viewportRef}
+        className={viewport.dragging ? 'board-viewport is-dragging' : 'board-viewport'}
+        onPointerDown={viewport.onPointerDown}
+        onPointerMove={viewport.onPointerMove}
+        onPointerUp={viewport.onPointerUp}
+        onPointerCancel={viewport.onPointerCancel}
+      >
+        <div
+          className="board-canvas"
+          style={{
+            width: layout.width,
+            height: layout.height,
+            transform: `translate(${viewport.view.x}px, ${viewport.view.y}px) scale(${viewport.view.scale})`,
+          }}
+        >
+          <div
+            className="board-hero"
+            style={{
+              left: layout.hero.x,
+              top: layout.hero.y,
+              width: layout.hero.width,
+              height: layout.hero.height,
+            }}
+          >
+            {hero}
+          </div>
+          {disclaimerPlace ? (
+            <div
+              className="board-slot"
+              style={{ left: disclaimerPlace.x, top: disclaimerPlace.y, width: disclaimerPlace.width, height: disclaimerPlace.height }}
+            >
+              {disclaimer}
+            </div>
           ) : null}
-          {status === 'error' ? (
-            <div className="board-status">
+          {composerPlace ? (
+            <div
+              className="board-slot"
+              style={{ left: composerPlace.x, top: composerPlace.y, width: composerPlace.width, height: composerPlace.height }}
+            >
+              {composer}
+            </div>
+          ) : null}
+          {status === 'loading' && statusPlace ? (
+            <p
+              className="board-status board-slot"
+              style={{ left: statusPlace.x, top: statusPlace.y, width: statusPlace.width }}
+            >
+              Reading the notes…
+            </p>
+          ) : null}
+          {status === 'loading' ? ['skeleton-1', 'skeleton-2', 'skeleton-3'].map((id) => {
+            const slot = placed.get(id);
+            if (!slot) return null;
+            return (
+              <div
+                key={id}
+                className="note skeleton board-slot"
+                aria-hidden="true"
+                style={{ left: slot.x, top: slot.y, width: slot.width, height: slot.height }}
+              />
+            );
+          }) : null}
+          {status === 'error' && statusPlace ? (
+            <div
+              className="board-status board-slot"
+              style={{ left: statusPlace.x, top: statusPlace.y, width: statusPlace.width }}
+            >
               <p>{error}</p>
               <button type="button" className="button" onClick={onRetry}>Try the board again</button>
             </div>
           ) : null}
-          {status === 'ready' && items.length === 0 ? (
-            <p className="board-status">The wall is bare. Your note can be the first one that isn&apos;t blank.</p>
+          {status === 'ready' && items.length === 0 && statusPlace ? (
+            <p
+              className="board-status board-slot"
+              style={{ left: statusPlace.x, top: statusPlace.y, width: statusPlace.width }}
+            >
+              The wall is bare. Your note can be the first one that isn&apos;t blank.
+            </p>
           ) : null}
-          {status === 'ready' ? items.map((note) => (
-            <NoteCard
-              key={note.id}
-              note={note}
-              highlighted={note.id === highlightId}
-              onReact={onReact}
-            />
-          )) : null}
+          {status === 'ready' ? items.map((note) => {
+            const slot = placed.get(note.id);
+            if (!slot) return null;
+            return (
+              <div
+                key={note.id}
+                className="board-slot"
+                style={{ left: slot.x, top: slot.y, width: slot.width }}
+              >
+                <NoteCard
+                  note={note}
+                  highlighted={note.id === highlightId}
+                  onReact={onReact}
+                />
+              </div>
+            );
+          }) : null}
+          {status === 'ready' && hasMore && loadMorePlace ? (
+            <div
+              className="load-more board-slot"
+              style={{ left: loadMorePlace.x, top: loadMorePlace.y, width: loadMorePlace.width }}
+            >
+              <button type="button" className="button" onClick={onLoadMore} disabled={loadingMore}>
+                {loadingMore ? 'Finding more notes…' : 'Load More Notes'}
+              </button>
+            </div>
+          ) : null}
         </div>
-        {status === 'ready' && hasMore ? (
-          <div className="load-more">
-            <button type="button" className="button" onClick={onLoadMore} disabled={loadingMore}>
-              {loadingMore ? 'Finding more notes…' : 'Load More Notes'}
-            </button>
-          </div>
-        ) : null}
+      </div>
+
+      <div className="board-hud board-hud-logo">
+        {footer}
+      </div>
+
+      <div className="board-dock" role="toolbar" aria-label="Board controls">
+        <div className="board-dock-zoom" role="group" aria-label="Board zoom">
+          <button type="button" className="dock-button" onClick={viewport.zoomOut} aria-label="Zoom out">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+          </button>
+          <button type="button" className="dock-button" onClick={viewport.zoomIn} aria-label="Zoom in">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+          </button>
+          <button type="button" className="dock-button dock-label" onClick={viewport.centerHero}>
+            Reset
+          </button>
+        </div>
+        <button type="button" className="dock-pin" onClick={onAddNote}>
+          Pin a note
+        </button>
       </div>
     </section>
   );

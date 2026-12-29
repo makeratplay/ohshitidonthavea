@@ -13,6 +13,7 @@ test('asks for the missing thing before pinning a blank note', async () => {
       onPending={() => undefined}
     />,
   );
+  expect(screen.getByLabelText(/A little context/)).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Pin it' }));
   expect(screen.getByRole('alert')).toHaveTextContent('Give the missing thing a few letters at least.');
 });

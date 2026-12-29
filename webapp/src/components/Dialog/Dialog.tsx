@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
 
 export function Dialog({
@@ -7,21 +8,30 @@ export function Dialog({
   onClose,
   children,
   sheet = false,
+  fullscreen = false,
 }: {
   titleId: string;
   title: string;
   onClose: () => void;
   children: ReactNode;
   sheet?: boolean;
+  fullscreen?: boolean;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   useFocusTrap(true, panel, onClose);
 
-  return (
-    <div className={sheet ? 'dialog-backdrop sheet' : 'dialog-backdrop'} role="presentation" onClick={onClose}>
+  const backdropClass = fullscreen ? 'dialog-backdrop fullscreen' : sheet ? 'dialog-backdrop sheet' : 'dialog-backdrop';
+  const panelClass = fullscreen
+    ? 'dialog paper-dialog fullscreen-panel'
+    : sheet
+      ? 'dialog paper-dialog sheet-panel'
+      : 'dialog paper-dialog';
+
+  return createPortal(
+    <div className={backdropClass} role="presentation" onClick={fullscreen ? undefined : onClose}>
       <div
         ref={panel}
-        className={sheet ? 'dialog paper-dialog sheet-panel' : 'dialog paper-dialog'}
+        className={panelClass}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -35,6 +45,7 @@ export function Dialog({
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
