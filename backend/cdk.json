@@ -3,6 +3,8 @@
   "profile": "makeratplay",
   "context": {
     "project": "ohshitidonthavea",
-    "environment": "production"
+    "environment": "production",
+    "githubOidcProviderArn": "arn:aws:iam::559438323246:oidc-provider/token.actions.githubusercontent.com",
+    "amplifyOrigin": "https://main.d2lwo8m5za8fe8.amplifyapp.com"
   }
 }

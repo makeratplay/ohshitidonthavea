@@ -34,10 +34,10 @@ npm run deploy
 
 These commands pass `--profile makeratplay --region us-east-1`.
 
-The Maker at Play account currently has no GitHub OIDC provider. Creating one is shared infrastructure and needs explicit approval. After that provider exists, pass its ARN when the deploy role should be created:
+The Maker at Play account has a GitHub OIDC provider for `token.actions.githubusercontent.com`. `backend/cdk.json` passes that provider ARN so deploys keep the `ohshitidonthavea-github-deploy` role. The role trusts only `main` in `makeratplay/ohshitidonthavea`, using GitHub's immutable subject claim:
 
-```bash
-npx cdk deploy --all --profile makeratplay --region us-east-1 -c githubOidcProviderArn=arn:aws:iam::559438323246:oidc-provider/token.actions.githubusercontent.com
+```text
+repo:makeratplay@45375389/ohshitidonthavea@1506445016:ref:refs/heads/main
 ```
 
 Optional context: `budgetEmail` and `amplifyOrigin`.
@@ -60,9 +60,9 @@ npm run seed
 
 Set repository variables, not long-lived AWS keys:
 
-- `AWS_ACCOUNT_ID`
-- `AWS_REGION`
-- `AWS_DEPLOY_ROLE_ARN`
+- `AWS_ACCOUNT_ID` = `559438323246`
+- `AWS_REGION` = `us-east-1`
+- `AWS_DEPLOY_ROLE_ARN` = `arn:aws:iam::559438323246:role/ohshitidonthavea-github-deploy`
 
 `backend-ci.yml` lints, typechecks, tests, and synthesizes on pull requests and on backend changes. It does not deploy.
 

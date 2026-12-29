@@ -174,8 +174,11 @@ export class ApplicationStack extends cdk.Stack {
       const deployRole = new iam.Role(this, 'GitHubDeployRole', {
         roleName: 'ohshitidonthavea-github-deploy',
         assumedBy: new iam.WebIdentityPrincipal(provider.openIdConnectProviderArn, {
-          StringEquals: { 'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com' },
-          StringLike: { 'token.actions.githubusercontent.com:sub': 'repo:makeratplay/ohshitidonthavea:ref:refs/heads/main' },
+          StringEquals: {
+            'token.actions.githubusercontent.com:aud': 'sts.amazonaws.com',
+            // This repository was created after 15 July 2026, so GitHub emits the immutable sub claim.
+            'token.actions.githubusercontent.com:sub': 'repo:makeratplay@45375389/ohshitidonthavea@1506445016:ref:refs/heads/main',
+          },
         }),
         description: 'GitHub Actions deploy role for makeratplay/ohshitidonthavea on main',
       });

@@ -18,9 +18,9 @@ Existing account state:
 - CDK bootstrap stack `CDKToolkit` is `CREATE_COMPLETE` in `us-east-1`, bootstrap version 34. Do not bootstrap again.
 - Amplify Hosting in this account is in `us-east-1`.
 - Route 53 hosted zone `ohshitidonthavea.com` exists and currently has only NS and SOA records.
-- `aws iam list-open-id-connect-providers --profile makeratplay` returned no providers. There is no GitHub OIDC provider to reuse.
+- GitHub OIDC provider `arn:aws:iam::559438323246:oidc-provider/token.actions.githubusercontent.com` is shared account infrastructure for GitHub Actions.
 
-Because the profile region is unset, local CDK commands pass `--profile makeratplay --region us-east-1`. That matches Amplify and the existing bootstrap. Creating a GitHub OIDC provider is shared account infrastructure and waits for explicit approval. The project deploy role is created only when `githubOidcProviderArn` is passed.
+Because the profile region is unset, local CDK commands pass `--profile makeratplay --region us-east-1`. That matches Amplify and the existing bootstrap. `backend/cdk.json` passes `githubOidcProviderArn` so the project deploy role stays in the stack. The role trusts GitHub's immutable subject claim for `makeratplay/ohshitidonthavea` on `main`.
 
 No AWS resource for this project was created or changed.
 
