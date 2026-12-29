@@ -60,7 +60,7 @@ export function HomePage() {
     if (!pending) return;
     pendingConfirm.current = null;
     board.replaceId(pending.tempId, pending.note);
-    setHighlightId(pending.note.id);
+    setHighlightId(pending.note.layoutId ?? pending.note.id);
     stats.refresh();
     setNotice(pending.message);
   }, [board, stats]);
@@ -71,11 +71,10 @@ export function HomePage() {
     applyConfirm();
   }, [applyConfirm]);
 
-  function onOptimistic(note: Contribution, flight?: PinFlightStart) {
+  function onOptimistic(note: Contribution, _flight?: PinFlightStart) {
     board.prepend(note);
-    setHighlightId(note.id);
-    flightActive.current = Boolean(flight);
-    if (flight) setPendingFlight({ ...flight, noteId: note.id });
+    setHighlightId(note.layoutId ?? note.id);
+    flightActive.current = false;
     window.setTimeout(() => document.getElementById(`note-${note.id}`)?.focus(), 50);
   }
 
@@ -85,7 +84,7 @@ export function HomePage() {
       return;
     }
     board.replaceId(tempId, note);
-    setHighlightId(note.id);
+    setHighlightId(note.layoutId ?? note.id);
     stats.refresh();
     setNotice(message);
   }

@@ -44,15 +44,6 @@ function emptyDraft(): Draft {
   };
 }
 
-function PinIcon() {
-  return (
-    <svg className="pin-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="8" r="4.2" />
-      <path d="M12 12.2v8.2" />
-    </svg>
-  );
-}
-
 export function ContributionNote({
   open,
   onClose,
@@ -309,7 +300,6 @@ export function ContributionNote({
           </div>
           {error ? <p className="form-error" role="alert">{error}</p> : null}
           <button className="pin-submit" type="submit" disabled={!canSubmit}>
-            <PinIcon />
             {pending ? 'Pinning your note...' : 'Pin it to the board'}
           </button>
           <p className="pin-microcopy">Funny, serious, ridiculous or painfully relatable.</p>

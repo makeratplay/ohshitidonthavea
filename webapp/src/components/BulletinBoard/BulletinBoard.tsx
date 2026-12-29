@@ -215,23 +215,24 @@ export function BulletinBoard({
             if (!slot) return null;
             return (
               <div
-                key={note.id}
+                key={note.layoutId ?? note.id}
                 className={[
                   'board-slot',
                   note.id === hidingId ? 'is-pinning' : '',
-                  expandedIds.has(note.id) ? 'is-expanded' : '',
+                  expandedIds.has(note.layoutId ?? note.id) ? 'is-expanded' : '',
                 ].filter(Boolean).join(' ')}
                 style={{ left: slot.x, top: slot.y, width: slot.width }}
               >
                 <NoteCard
                   note={note}
-                  highlighted={note.id === highlightId && note.id !== hidingId}
+                  highlighted={(note.id === highlightId || note.layoutId === highlightId) && note.id !== hidingId}
                   onReact={onReact}
                   onDetailsToggle={(open) => {
                     setExpandedIds((current) => {
                       const next = new Set(current);
-                      if (open) next.add(note.id);
-                      else next.delete(note.id);
+                      const key = note.layoutId ?? note.id;
+                      if (open) next.add(key);
+                      else next.delete(key);
                       return next;
                     });
                   }}

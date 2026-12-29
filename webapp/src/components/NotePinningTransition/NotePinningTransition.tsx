@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { PaperStyle } from '@shared/paper';
+import { noteAppearance } from '../../lib/note-style';
 
 export interface PinFlight {
   noteId: string;
@@ -21,6 +22,7 @@ export function NotePinningTransition({
   onDone: () => void;
 }) {
   const node = useRef<HTMLDivElement>(null);
+  const look = noteAppearance(flight.noteId, flight.paperStyle);
 
   useEffect(() => {
     const element = node.current;
@@ -70,7 +72,7 @@ export function NotePinningTransition({
   return createPortal(
     <div
       ref={node}
-      className={`pin-flight paper-${flight.paperStyle}`}
+      className="pin-flight"
       aria-hidden="true"
       style={{
         left: flight.from.left,
@@ -79,11 +81,29 @@ export function NotePinningTransition({
         height: flight.from.height,
       }}
     >
-      <span className="pin pin-red" />
-      <p className="composer-prefix">Oh shit, I don&apos;t have a...</p>
-      <p className="note-phrase">{flight.phrase}</p>
-      {flight.story ? <p className="note-details">{flight.story}</p> : null}
-      <p className="note-sign">— {flight.authorName}</p>
+      <article
+        className={[
+          'note',
+          `paper-${look.paper}`,
+          `fastener-${look.fastener}`,
+          look.stain ? 'has-stain' : '',
+          look.tear ? 'has-tear' : '',
+          look.curl ? 'has-curl' : '',
+        ].filter(Boolean).join(' ')}
+        style={{ ['--tilt' as string]: '0deg' }}
+      >
+        {look.fastener.startsWith('pin-') ? <span className={`pin ${look.fastener}`} aria-hidden="true" /> : null}
+        {look.fastener === 'tape' ? <span className="tape tape-top" aria-hidden="true" /> : null}
+        {look.fastener === 'corners' ? (
+          <>
+            <span className="tape tape-left" aria-hidden="true" />
+            <span className="tape tape-right" aria-hidden="true" />
+          </>
+        ) : null}
+        {look.showPrefix ? <p className="note-kicker">Oh shit, I don&apos;t have a...</p> : null}
+        <h3 className="note-phrase">{flight.phrase}</h3>
+        <p className="note-sign">— {flight.authorName}</p>
+      </article>
     </div>,
     document.body,
   );
