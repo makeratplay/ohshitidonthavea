@@ -32,7 +32,7 @@ npm run diff
 npm run deploy
 ```
 
-These commands pass `--profile makeratplay --region us-east-1`.
+These commands pass `--profile makeratplay --region us-east-1`. `backend/cdk.json` does not pin a profile, so GitHub Actions can deploy with the OIDC environment credentials.
 
 The Maker at Play account has a GitHub OIDC provider for `token.actions.githubusercontent.com`. `backend/cdk.json` passes that provider ARN so deploys keep the `ohshitidonthavea-github-deploy` role. The role trusts only `main` in `makeratplay/ohshitidonthavea`, using GitHub's immutable subject claim:
 

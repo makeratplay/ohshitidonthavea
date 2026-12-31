@@ -1,6 +1,5 @@
 {
   "app": "npx tsx bin/app.ts",
-  "profile": "makeratplay",
   "context": {
     "project": "ohshitidonthavea",
     "environment": "production",
