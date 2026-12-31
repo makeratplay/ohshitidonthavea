@@ -561,10 +561,6 @@ h1, h2, h3 { margin: 0; }
 }
 .just-pinned .pin { animation: pin-drop 380ms ease; }
 .board-slot.is-pinning { opacity: 0; }
-.skeleton {
-  min-height: 168px;
-  background: rgba(244, 240, 230, 0.55);
-}
 
 .blank-note {
   background:

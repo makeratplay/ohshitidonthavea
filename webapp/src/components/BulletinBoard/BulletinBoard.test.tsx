@@ -25,11 +25,11 @@ function slotFor(id: string): HTMLElement {
   return card.parentElement;
 }
 
-function renderBoard(items: Contribution[]) {
+function renderBoard(items: Contribution[], status: 'loading' | 'ready' | 'error' = 'ready') {
   return render(
     <BulletinBoard
       items={items}
-      status="ready"
+      status={status}
       error=""
       hasMore={false}
       loadingMore={false}
@@ -45,6 +45,12 @@ function renderBoard(items: Contribution[]) {
     />,
   );
 }
+
+test('the loading board shows no note cards until notes arrive', () => {
+  renderBoard([], 'loading');
+  expect(screen.getByText('Reading the notes…')).toBeInTheDocument();
+  expect(document.querySelectorAll('.note')).toHaveLength(0);
+});
 
 test('a note card shows the visitor location with the name', () => {
   renderBoard([{ ...note('note-place', 'socket set'), location: 'Austin, TX' }]);

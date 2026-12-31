@@ -61,14 +61,7 @@ export function BulletinBoard({
     const boardItems = [
       { id: 'disclaimer', ...DISCLAIMER_SIZE },
     ];
-    if (status === 'loading') {
-      boardItems.push(
-        { id: 'status', ...STATUS_SIZE },
-        { id: 'skeleton-1', ...NOTE_SIZE },
-        { id: 'skeleton-2', ...NOTE_SIZE },
-        { id: 'skeleton-3', ...NOTE_SIZE },
-      );
-    } else if (status === 'error' || (status === 'ready' && items.length === 0)) {
+    if (status === 'loading' || status === 'error' || (status === 'ready' && items.length === 0)) {
       boardItems.push({ id: 'status', ...STATUS_SIZE });
     } else {
       boardItems.push(...items.map((note) => ({ id: note.layoutId ?? note.id, ...NOTE_SIZE })));
@@ -190,18 +183,6 @@ export function BulletinBoard({
               Reading the notes…
             </p>
           ) : null}
-          {status === 'loading' ? ['skeleton-1', 'skeleton-2', 'skeleton-3'].map((id) => {
-            const slot = placed.get(id);
-            if (!slot) return null;
-            return (
-              <div
-                key={id}
-                className="note skeleton board-slot"
-                aria-hidden="true"
-                style={{ left: slot.x, top: slot.y, width: slot.width, height: slot.height }}
-              />
-            );
-          }) : null}
           {status === 'error' && statusPlace ? (
             <div
               className="board-status board-slot"
