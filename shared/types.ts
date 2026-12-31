@@ -10,6 +10,8 @@ export type ReportReason = 'spam' | 'harassment' | 'personal-info' | 'other';
 
 export type BoardSort = 'new' | 'top';
 
+export type DiscoverySource = 'tony-acme' | 'maker-at-play' | 'other';
+
 export interface ReactionCounts {
   same: number;
   oof: number;
@@ -21,6 +23,8 @@ export interface Contribution {
   phrase: string;
   story?: string;
   authorName: string;
+  /** Optional visitor-supplied place. Shown on the bulletin board with the name. */
+  location?: string;
   createdAt: string;
   reactions: ReactionCounts;
   status: ContributionStatus;
@@ -36,10 +40,21 @@ export interface CreateContributionRequest {
   phrase: string;
   story?: string;
   authorName?: string;
+  location?: string;
   paperStyle?: PaperStyle;
+  discoveredVia?: DiscoverySource;
+  discoveredViaOther?: string;
   /** Honeypot. Humans leave this empty. */
   company?: string;
 }
+
+export const DISCOVERY_SOURCES: DiscoverySource[] = ['tony-acme', 'maker-at-play', 'other'];
+
+export const DISCOVERY_SOURCE_LABELS: Record<DiscoverySource, string> = {
+  'tony-acme': "Tony's Acme Supply Co videos",
+  'maker-at-play': 'Maker At Play website/video',
+  other: 'Other',
+};
 
 export interface CreateContributionResponse {
   contribution: Contribution;

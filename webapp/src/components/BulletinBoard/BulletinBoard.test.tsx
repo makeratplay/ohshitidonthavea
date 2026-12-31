@@ -46,6 +46,12 @@ function renderBoard(items: Contribution[]) {
   );
 }
 
+test('a note card shows the visitor location with the name', () => {
+  renderBoard([{ ...note('note-place', 'socket set'), location: 'Austin, TX' }]);
+  expect(screen.getByText('— Sam')).toBeInTheDocument();
+  expect(screen.getByText('Austin, TX')).toBeInTheDocument();
+});
+
 test('clicking a note brings it above the other notes', async () => {
   const user = userEvent.setup();
   renderBoard([

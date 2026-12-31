@@ -41,6 +41,7 @@ async function main() {
               phrase: note.phrase,
               story: note.story,
               authorName: note.authorName,
+              ...(note.location ? { location: note.location } : {}),
               createdAt: note.createdAt,
               reactions: note.reactions,
               reactionScore,

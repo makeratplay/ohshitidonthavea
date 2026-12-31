@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { moderateText } from '../../shared/moderation';
-import { normalizePhrase, validateAuthorName, validatePaperStyle, validatePhrase, validateStory } from '../../shared/validation';
+import { normalizePhrase, validateAuthorName, validateDiscovery, validateLocation, validatePaperStyle, validatePhrase, validateStory } from '../../shared/validation';
 import { decodeCursor, encodeCursor } from '../src/repositories/contribution-repository';
 
 test('phrase validation accepts a shop sentence and rejects contact details', () => {
@@ -17,6 +17,22 @@ test('story and name rules stay short and optional', () => {
   assert.equal(validateAuthorName('').authorName, 'Anonymous');
   assert.equal(validateAuthorName('Lee').authorName, 'Lee');
   assert.equal(validateAuthorName('Lee 2').issue?.field, 'authorName');
+});
+
+test('location is optional and stays short', () => {
+  assert.deepEqual(validateLocation(''), {});
+  assert.equal(validateLocation('  Austin, TX ').location, 'Austin, TX');
+  assert.equal(validateLocation('a'.repeat(49)).issue?.field, 'location');
+  assert.match(validateLocation('see https://example.com').issue?.message || '', /links/);
+});
+
+test('discovery is optional, stored as a readable answer, and requires Other text', () => {
+  assert.deepEqual(validateDiscovery(undefined, undefined), {});
+  assert.equal(validateDiscovery('tony-acme', '').discoveredVia, "Tony's Acme Supply Co videos");
+  assert.equal(validateDiscovery('maker-at-play', '').discoveredVia, 'Maker At Play website/video');
+  assert.equal(validateDiscovery('other', 'a friend').discoveredVia, 'a friend');
+  assert.equal(validateDiscovery('other', '').issue?.field, 'discoveredViaOther');
+  assert.equal(validateDiscovery('newsletter', '').issue?.field, 'discoveredVia');
 });
 
 test('paper style is optional and must be one of the known papers', () => {

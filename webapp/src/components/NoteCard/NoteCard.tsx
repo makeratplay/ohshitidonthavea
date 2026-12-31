@@ -67,6 +67,7 @@ export function NoteCard({
       ) : null}
       <p className="note-when">{when}</p>
       <p className="note-sign">— {note.authorName}</p>
+      {note.location ? <p className="note-place">{note.location}</p> : null}
       <div className="note-actions">
         <button
           type="button"

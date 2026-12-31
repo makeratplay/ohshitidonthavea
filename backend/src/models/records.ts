@@ -11,7 +11,10 @@ export interface ContributionRecord {
   phrase: string;
   story?: string;
   authorName: string;
+  location?: string;
   paperStyle?: PaperStyle;
+  /** Private. Stored and emailed, never returned on the public board. */
+  discoveredVia?: string;
   createdAt: string;
   reactions: ReactionCounts;
   reactionScore: number;
@@ -34,6 +37,7 @@ export function toContribution(record: ContributionRecord, viewerReactions?: Rea
     phrase: record.phrase,
     story: record.story,
     authorName: record.authorName,
+    location: record.location,
     paperStyle: record.paperStyle,
     createdAt: record.createdAt,
     reactions: record.reactions,

@@ -57,6 +57,7 @@ export function RemovePage() {
           <h2>{note.phrase}</h2>
           {note.story ? <p>{note.story}</p> : null}
           <p>— {note.authorName}</p>
+          {note.location ? <p>{note.location}</p> : null}
           {removed ? <p>This note is off the wall.</p> : (
             <button type="button" className="button" onClick={() => void onRemove()}>Take it down</button>
           )}

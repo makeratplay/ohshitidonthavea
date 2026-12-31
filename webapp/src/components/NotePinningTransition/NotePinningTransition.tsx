@@ -10,6 +10,7 @@ export interface PinFlight {
   paperStyle: PaperStyle;
   phrase: string;
   authorName: string;
+  location?: string;
   story?: string;
   tilt: number;
 }
@@ -103,6 +104,7 @@ export function NotePinningTransition({
         {look.showPrefix ? <p className="note-kicker">Oh shit, I don&apos;t have a...</p> : null}
         <h3 className="note-phrase">{flight.phrase}</h3>
         <p className="note-sign">— {flight.authorName}</p>
+        {flight.location ? <p className="note-place">{flight.location}</p> : null}
       </article>
     </div>,
     document.body,

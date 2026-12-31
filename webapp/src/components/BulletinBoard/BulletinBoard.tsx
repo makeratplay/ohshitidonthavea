@@ -128,6 +128,7 @@ export function BulletinBoard({
         paperStyle: pendingFlight.paperStyle,
         phrase: pendingFlight.phrase,
         authorName: pendingFlight.authorName,
+        location: pendingFlight.location,
         story: pendingFlight.story,
         tilt: look.tilt,
       });

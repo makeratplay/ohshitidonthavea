@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { COMPOSER_PAPER_STYLES, PAPER_STYLE_LABELS, type PaperStyle } from '@shared/paper';
-import { PHRASE_MAX, STORY_MAX, validateAuthorName, validatePaperStyle, validatePhrase, validateStory } from '@shared/validation';
-import type { Contribution } from '@shared/types';
+import { LOCATION_MAX, PHRASE_MAX, STORY_MAX, validateAuthorName, validateDiscovery, validateLocation, validatePaperStyle, validatePhrase, validateStory } from '@shared/validation';
+import { DISCOVERY_SOURCE_LABELS, DISCOVERY_SOURCES, type Contribution, type DiscoverySource } from '@shared/types';
 import { ApiRequestError, createContribution } from '../../services/api';
 import { reviewWantsPending } from '../../services/mock-api';
 import { apiMode } from '../../services/config';
@@ -23,24 +23,31 @@ export interface PinFlightStart {
   paperStyle: PaperStyle;
   phrase: string;
   authorName: string;
+  location?: string;
   story?: string;
 }
 
 interface Draft {
   phrase: string;
   authorName: string;
+  location: string;
   story: string;
   paperStyle: PaperStyle;
   storyOpen: boolean;
+  discoveredVia: DiscoverySource | '';
+  discoveredViaOther: string;
 }
 
 function emptyDraft(): Draft {
   return {
     phrase: '',
     authorName: '',
+    location: '',
     story: '',
     paperStyle: randomPaperStyle(),
     storyOpen: false,
+    discoveredVia: '',
+    discoveredViaOther: '',
   };
 }
 
@@ -68,6 +75,8 @@ export function ContributionNote({
   const [pending, setPending] = useState(false);
   const phraseId = useId();
   const nameId = useId();
+  const locationId = useId();
+  const discoveryOtherId = useId();
   const storyId = useId();
   const paperRef = useRef<HTMLDivElement>(null);
   const phraseRef = useRef<HTMLTextAreaElement>(null);
@@ -121,9 +130,11 @@ export function ContributionNote({
     onStart?.();
     const phraseCheck = validatePhrase(draft.phrase);
     const nameCheck = validateAuthorName(draft.authorName);
+    const locationCheck = validateLocation(draft.location);
     const storyCheck = validateStory(draft.story);
     const paperCheck = validatePaperStyle(draft.paperStyle);
-    const issue = phraseCheck.issue || nameCheck.issue || storyCheck.issue || paperCheck.issue;
+    const discoveryCheck = validateDiscovery(draft.discoveredVia, draft.discoveredViaOther);
+    const issue = phraseCheck.issue || nameCheck.issue || locationCheck.issue || storyCheck.issue || paperCheck.issue || discoveryCheck.issue;
     if (overLimit) {
       setError(`Keep it to ${PHRASE_MAX} characters.`);
       return;
@@ -141,6 +152,7 @@ export function ContributionNote({
       phrase: phraseCheck.phrase,
       story: storyCheck.story,
       authorName: nameCheck.authorName,
+      ...(locationCheck.location ? { location: locationCheck.location } : {}),
       paperStyle: paperCheck.paperStyle ?? draft.paperStyle,
       createdAt: new Date().toISOString(),
       reactions: { same: 0, oof: 0, ha: 0 },
@@ -153,6 +165,7 @@ export function ContributionNote({
       paperStyle: draft.paperStyle,
       phrase: optimistic.phrase,
       authorName: optimistic.authorName,
+      location: optimistic.location,
       story: optimistic.story,
     } : undefined;
     onOptimistic(optimistic, flight);
@@ -162,7 +175,10 @@ export function ContributionNote({
         phrase: draft.phrase,
         story: draft.story,
         authorName: draft.authorName.trim() || 'Anonymous',
+        location: draft.location,
         paperStyle: draft.paperStyle,
+        ...(draft.discoveredVia ? { discoveredVia: draft.discoveredVia } : {}),
+        discoveredViaOther: draft.discoveredViaOther,
         company,
       });
       if ((apiMode() === 'mock' && reviewWantsPending()) || note.status !== 'published') {
@@ -247,6 +263,19 @@ export function ContributionNote({
                 onChange={(event) => update('authorName', event.target.value)}
               />
             </div>
+            <div className="composer-place">
+              <label className="sr-only" htmlFor={locationId}>Your location, optional</label>
+              <input
+                id={locationId}
+                name="location"
+                value={draft.location}
+                maxLength={LOCATION_MAX + 8}
+                placeholder="City, state, or country (optional)"
+                autoComplete="off"
+                onChange={(event) => update('location', event.target.value)}
+              />
+            </div>
+            <p className="composer-place-hint">Country, state, city — whatever you like.</p>
           </div>
 
           <fieldset className="paper-picker">
@@ -291,6 +320,35 @@ export function ContributionNote({
               <p className="composer-count">{draft.story.length}/{STORY_MAX}</p>
             </div>
           ) : null}
+
+          <fieldset className="discovery-picker">
+            <legend>How did you find this website? <span>optional</span></legend>
+            {DISCOVERY_SOURCES.map((source) => (
+              <label key={source}>
+                <input
+                  type="radio"
+                  name="discoveredVia"
+                  value={source}
+                  checked={draft.discoveredVia === source}
+                  onChange={() => update('discoveredVia', source)}
+                />
+                {DISCOVERY_SOURCE_LABELS[source]}
+              </label>
+            ))}
+            {draft.discoveredVia === 'other' ? (
+              <div className="discovery-other">
+                <label htmlFor={discoveryOtherId}>Where did you find it?</label>
+                <input
+                  id={discoveryOtherId}
+                  name="discoveredViaOther"
+                  value={draft.discoveredViaOther}
+                  placeholder="A friend, a search, a shop..."
+                  autoComplete="off"
+                  onChange={(event) => update('discoveredViaOther', event.target.value)}
+                />
+              </div>
+            ) : null}
+          </fieldset>
 
           <div className="honeypot" aria-hidden="true" hidden>
             <label>

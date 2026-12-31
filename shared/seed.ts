@@ -3,6 +3,7 @@ export interface SeedNote {
   phrase: string;
   story?: string;
   authorName: string;
+  location?: string;
   createdAt: string;
   reactions: { same: number; oof: number; ha: number };
 }
@@ -16,6 +17,7 @@ export const SEED_NOTES: SeedNote[] = [
     phrase: 'excuse my wife will actually buy',
     story: 'I said I was getting a socket. I was not getting a socket.',
     authorName: 'Sam',
+    location: 'Ohio',
     createdAt: '2026-12-21T21:44:00.000Z',
     reactions: ZERO,
   },
@@ -23,6 +25,7 @@ export const SEED_NOTES: SeedNote[] = [
     id: 'seed-alibi',
     phrase: 'alibi for the locked garage',
     authorName: 'Jordan',
+    location: 'Austin, TX',
     createdAt: '2026-12-21T21:12:00.000Z',
     reactions: ZERO,
   },
@@ -31,6 +34,7 @@ export const SEED_NOTES: SeedNote[] = [
     phrase: 'receipt that does not say novelty shop',
     story: 'The cashier asked if I wanted a bag. I wanted a new identity.',
     authorName: 'Pat',
+    location: 'Canada',
     createdAt: '2026-12-21T20:40:00.000Z',
     reactions: ZERO,
   },

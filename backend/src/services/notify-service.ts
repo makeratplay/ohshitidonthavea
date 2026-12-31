@@ -6,18 +6,17 @@ import { log } from '../utils/log';
 
 const ses = new SESv2Client({});
 
-export function pinnedNoteEmail(note: Contribution, removeUrl?: string): { subject: string; text: string; html: string } {
+export function pinnedNoteEmail(note: Contribution, removeUrl?: string, discoveredVia?: string): { subject: string; text: string; html: string } {
   const lines = [
     'Someone pinned a note on ohshitidonthavea.com.',
     '',
     `Oh shit, I don't have a ${note.phrase}`,
-    `Name: ${note.authorName}`,
-    `Pinned: ${note.createdAt}`,
-    `Note id: ${note.id}`,
   ];
-  if (note.story) {
-    lines.splice(3, 0, `Context: ${note.story}`);
-  }
+  if (note.story) lines.push(`Context: ${note.story}`);
+  lines.push(`Name: ${note.authorName}`);
+  if (note.location) lines.push(`Location: ${note.location}`);
+  if (discoveredVia) lines.push(`Found the site via: ${discoveredVia}`);
+  lines.push(`Pinned: ${note.createdAt}`, `Note id: ${note.id}`);
   if (removeUrl) {
     lines.push('', 'Remove this note:', removeUrl);
   }
@@ -27,7 +26,9 @@ export function pinnedNoteEmail(note: Contribution, removeUrl?: string): { subje
     `<p>Oh shit, I don't have a ${escapeHtml(note.phrase)}</p>`,
     `<p>Name: ${escapeHtml(note.authorName)}</p>`,
   ];
+  if (note.location) htmlParts.push(`<p>Location: ${escapeHtml(note.location)}</p>`);
   if (note.story) htmlParts.push(`<p>Context: ${escapeHtml(note.story)}</p>`);
+  if (discoveredVia) htmlParts.push(`<p>Found the site via: ${escapeHtml(discoveredVia)}</p>`);
   htmlParts.push(`<p>Pinned: ${escapeHtml(note.createdAt)}</p>`);
   if (removeUrl) {
     htmlParts.push(`<p><a href="${escapeHtml(removeUrl)}">Open the page to remove this note</a></p>`);
@@ -40,7 +41,7 @@ export function pinnedNoteEmail(note: Contribution, removeUrl?: string): { subje
   };
 }
 
-export async function notifyPinnedNote(note: Contribution): Promise<void> {
+export async function notifyPinnedNote(note: Contribution, discoveredVia?: string): Promise<void> {
   const to = process.env.NOTE_NOTIFY_EMAIL?.trim();
   const from = process.env.NOTE_NOTIFY_FROM?.trim();
   if (!to || !from) return;
@@ -56,7 +57,7 @@ export async function notifyPinnedNote(note: Contribution): Promise<void> {
     });
   }
 
-  const email = pinnedNoteEmail(note, removeUrl);
+  const email = pinnedNoteEmail(note, removeUrl, discoveredVia);
   try {
     await ses.send(new SendEmailCommand({
       FromEmailAddress: from,

@@ -10,10 +10,15 @@ import type {
   ReportReason,
   Statistics,
 } from '@shared/types';
-import { normalizePhrase, validateAuthorName, validatePaperStyle, validatePhrase, validateReportDetail, validateStory } from '@shared/validation';
+import { normalizePhrase, validateAuthorName, validateDiscovery, validateLocation, validatePaperStyle, validatePhrase, validateReportDetail, validateStory } from '@shared/validation';
 
-const STORE_KEY = 'ohshitidonthavea.mock.v4';
+const STORE_KEY = 'ohshitidonthavea.mock.v5';
 const PAGE_SIZE = 24;
+
+interface StoredContribution extends Contribution {
+  /** Private. Kept in the sample store, omitted from board responses. */
+  discoveredVia?: string;
+}
 
 interface StoredReport {
   contributionId: string;
@@ -23,7 +28,7 @@ interface StoredReport {
 }
 
 interface Store {
-  contributions: Contribution[];
+  contributions: StoredContribution[];
   reactions: Record<string, ReactionKind[]>;
   reports: StoredReport[];
   visitDay?: string;
@@ -47,11 +52,17 @@ function reviewMode(): string | null {
   return new URLSearchParams(window.location.search).get('review');
 }
 
-function publishedNote(partial: Omit<Contribution, 'status' | 'viewerReactions'>): Contribution {
+function publishedNote(partial: Omit<Contribution, 'status' | 'viewerReactions'>): StoredContribution {
   return { ...partial, status: 'published', viewerReactions: [] };
 }
 
-function generatedNotes(count: number): Contribution[] {
+function publicNote(item: StoredContribution): Contribution {
+  const note = { ...item };
+  delete note.discoveredVia;
+  return note;
+}
+
+function generatedNotes(count: number): StoredContribution[] {
   const phrases = [
     '10mm socket',
     'clamp long enough for this project',
@@ -73,7 +84,7 @@ function generatedNotes(count: number): Contribution[] {
   }));
 }
 
-function edgeNotes(): Contribution[] {
+function edgeNotes(): StoredContribution[] {
   return [
     publishedNote({
       id: 'edge-short',
@@ -156,12 +167,12 @@ function writeStore(store: Store): void {
   localStorage.setItem(STORE_KEY, JSON.stringify(store));
 }
 
-function published(store: Store): Contribution[] {
+function published(store: Store): StoredContribution[] {
   return store.contributions.filter((item) => item.status === 'published');
 }
 
-function withViewer(store: Store, item: Contribution): Contribution {
-  return { ...item, viewerReactions: store.reactions[item.id] || [] };
+function withViewer(store: Store, item: StoredContribution): Contribution {
+  return { ...publicNote(item), viewerReactions: store.reactions[item.id] || [] };
 }
 
 function delay(ms = 180): Promise<void> {
@@ -210,10 +221,12 @@ export async function mockCreate(body: CreateContributionRequest): Promise<Contr
   const phrase = validatePhrase(body.phrase);
   const story = validateStory(body.story);
   const author = validateAuthorName(body.authorName);
+  const location = validateLocation(body.location);
   const paper = validatePaperStyle(body.paperStyle);
-  const issue = phrase.issue || story.issue || author.issue || paper.issue;
+  const discovery = validateDiscovery(body.discoveredVia, body.discoveredViaOther);
+  const issue = phrase.issue || story.issue || author.issue || location.issue || paper.issue || discovery.issue;
   if (issue) throw new ApiRequestError(400, 'invalid_input', issue.message);
-  const moderation = moderateText(phrase.phrase, story.story, author.authorName);
+  const moderation = moderateText(phrase.phrase, story.story, author.authorName, location.location, discovery.discoveredVia);
   if (!moderation.allowed) throw new ApiRequestError(400, 'rejected', moderation.reason || 'That note cannot go on the board.');
 
   const store = readStore();
@@ -221,12 +234,14 @@ export async function mockCreate(body: CreateContributionRequest): Promise<Contr
   if (store.contributions.some((item) => normalizePhrase(item.phrase) === normalized)) {
     throw new ApiRequestError(409, 'duplicate', 'That missing thing is already on the board.');
   }
-  const contribution: Contribution = {
+  const contribution: StoredContribution = {
     id: crypto.randomUUID(),
     phrase: phrase.phrase,
     story: story.story,
     authorName: author.authorName,
+    ...(location.location ? { location: location.location } : {}),
     ...(paper.paperStyle ? { paperStyle: paper.paperStyle } : {}),
+    ...(discovery.discoveredVia ? { discoveredVia: discovery.discoveredVia } : {}),
     createdAt: new Date().toISOString(),
     reactions: { same: 0, oof: 0, ha: 0 },
     status: 'published',
@@ -234,7 +249,7 @@ export async function mockCreate(body: CreateContributionRequest): Promise<Contr
   };
   store.contributions.unshift(contribution);
   writeStore(store);
-  return contribution;
+  return publicNote(contribution);
 }
 
 export async function mockReact(id: string, kind: ReactionKind): Promise<Contribution> {
@@ -312,7 +327,7 @@ export async function mockModerate(id: string, decision: 'keep' | 'remove'): Pro
   item.status = decision === 'remove' ? 'removed' : 'published';
   if (decision === 'keep') store.reports = store.reports.filter((report) => report.contributionId !== id);
   writeStore(store);
-  return item;
+  return publicNote(item);
 }
 
 function assertMockRemovalToken(token: string): void {
@@ -324,7 +339,7 @@ export async function mockPreviewRemoval(id: string, token: string): Promise<Con
   assertMockRemovalToken(token);
   const item = readStore().contributions.find((note) => note.id === id);
   if (!item) throw new ApiRequestError(404, 'not_found', 'That note is not on the board.');
-  return item;
+  return publicNote(item);
 }
 
 export async function mockRemoveNote(id: string, token: string): Promise<Contribution> {
@@ -335,7 +350,7 @@ export async function mockRemoveNote(id: string, token: string): Promise<Contrib
   if (!item) throw new ApiRequestError(404, 'not_found', 'That note is not on the board.');
   item.status = 'removed';
   writeStore(store);
-  return item;
+  return publicNote(item);
 }
 
 export function resetMockBoard(): void {
@@ -344,6 +359,7 @@ export function resetMockBoard(): void {
   localStorage.removeItem('ohshitidonthavea.mock.v1');
   localStorage.removeItem('ohshitidonthavea.mock.v2');
   localStorage.removeItem('ohshitidonthavea.mock.v3');
+  localStorage.removeItem('ohshitidonthavea.mock.v4');
 }
 
 export function reviewWantsPending(): boolean {

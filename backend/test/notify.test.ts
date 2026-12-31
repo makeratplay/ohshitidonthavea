@@ -3,7 +3,7 @@ import test from 'node:test';
 import { pinnedNoteEmail } from '../src/services/notify-service';
 import { removalPageUrl, removalToken, removalTokenMatches } from '../src/utils/removal-token';
 
-test('a pinned note email includes the phrase, name, optional context, and removal link', () => {
+test('a pinned note email includes the phrase, name, optional context, location, discovery, and removal link', () => {
   process.env.SITE_URL = 'https://ohshitidonthavea.com';
   const token = removalToken('note-1', 'test-salt');
   const removeUrl = removalPageUrl('note-1', token);
@@ -27,11 +27,15 @@ test('a pinned note email includes the phrase, name, optional context, and remov
     phrase: 'the last clamp',
     story: 'The other clamp is holding lunch.',
     authorName: 'Pat',
+    location: 'Austin, TX',
     createdAt: '2026-12-21T22:05:00.000Z',
     reactions: { same: 0, oof: 0, ha: 0 },
     status: 'published',
-  });
+  }, undefined, "Tony's Acme Supply Co videos");
   assert.match(withStory.text, /Context: The other clamp is holding lunch\./);
+  assert.match(withStory.text, /Location: Austin, TX/);
+  assert.match(withStory.text, /Found the site via: Tony's Acme Supply Co videos/);
+  assert.match(withStory.html, /Found the site via: Tony's Acme Supply Co videos/);
 });
 
 test('a removal token matches only the note it was made for', () => {

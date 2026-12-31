@@ -26,7 +26,7 @@ export interface BoardLayout {
 }
 
 export const HERO_SIZE: Size = { width: 480, height: 438 };
-export const NOTE_SIZE: Size = { width: 208, height: 228 };
+export const NOTE_SIZE: Size = { width: 208, height: 248 };
 export const DISCLAIMER_SIZE: Size = { width: 300, height: 392 };
 export const STATUS_SIZE: Size = { width: 280, height: 120 };
 export const LOAD_MORE_SIZE: Size = { width: 220, height: 88 };
