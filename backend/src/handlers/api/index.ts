@@ -8,6 +8,7 @@ import { reactToContribution } from '../../services/reaction-service';
 import { previewRemoval, removeWithToken } from '../../services/removal-service';
 import { reportContribution } from '../../services/report-service';
 import { getStatistics, visit } from '../../services/statistics-service';
+import { backendVersion } from '../../version';
 import { ApiError, json } from '../../utils/errors';
 import { fingerprintFor, fingerprintSalt } from '../../utils/fingerprint';
 import { log } from '../../utils/log';
@@ -23,6 +24,8 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
     assertSameSiteWrite(event);
     const method = event.requestContext.http.method;
     const path = event.rawPath;
+
+    if (method === 'GET' && path === '/version') return json(200, backendVersion());
 
     if (method === 'GET' && path === '/contributions') {
       const sort = event.queryStringParameters?.sort === 'top' ? 'top' : 'new';

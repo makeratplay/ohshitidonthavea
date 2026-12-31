@@ -3,6 +3,7 @@ import type {
   BoardSort,
   Contribution,
   CreateContributionRequest,
+  DeployVersion,
   ListContributionsResponse,
   ModerationDecision,
   ReactionKind,
@@ -73,6 +74,10 @@ export async function reportContribution(id: string, reason: ReportReason, detai
 export async function loadStatistics(): Promise<Statistics> {
   if (apiMode() === 'mock') return mockStatistics();
   return request('/statistics');
+}
+
+export async function loadBackendVersion(): Promise<DeployVersion> {
+  return request('/version');
 }
 
 export async function recordVisit(): Promise<Statistics> {

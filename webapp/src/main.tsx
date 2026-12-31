@@ -10,8 +10,15 @@ import './styles/site.css';
 import { HomePage } from './pages/HomePage';
 import { AdminPage } from './pages/AdminPage';
 import { RemovePage } from './pages/RemovePage';
+import { VersionPage } from './pages/VersionPage';
 
 const path = window.location.pathname;
-const page = path.startsWith('/admin') ? <AdminPage /> : path.startsWith('/remove') ? <RemovePage /> : <HomePage />;
+const page = path === '/version' || path === '/version/'
+  ? <VersionPage />
+  : path.startsWith('/admin')
+    ? <AdminPage />
+    : path.startsWith('/remove')
+      ? <RemovePage />
+      : <HomePage />;
 
 createRoot(document.getElementById('root')!).render(<StrictMode>{page}</StrictMode>);

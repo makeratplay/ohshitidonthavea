@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import * as path from 'node:path';
 import * as cdk from 'aws-cdk-lib';
 import { Construct } from 'constructs';
@@ -81,6 +82,9 @@ export class ApplicationStack extends cdk.Stack {
       NOTE_NOTIFY_EMAIL: notifyEmail,
       NOTE_NOTIFY_FROM: notifyEmail,
       SITE_URL: 'https://ohshitidonthavea.com',
+      ENVIRONMENT: 'prod',
+      GIT_SHA: deployGitSha(),
+      DEPLOYED_AT: process.env.DEPLOYED_AT || new Date().toISOString(),
     };
 
     const apiFn = new nodejs.NodejsFunction(this, 'api', {
@@ -119,6 +123,7 @@ export class ApplicationStack extends cdk.Stack {
     });
 
     const apiIntegration = new integrations.HttpLambdaIntegration('Api', apiFn);
+    api.addRoutes({ path: '/version', methods: [apigw.HttpMethod.GET], integration: apiIntegration });
     api.addRoutes({ path: '/contributions', methods: [apigw.HttpMethod.GET, apigw.HttpMethod.POST], integration: apiIntegration });
     api.addRoutes({ path: '/contributions/{id}/reactions', methods: [apigw.HttpMethod.POST], integration: apiIntegration });
     api.addRoutes({ path: '/contributions/{id}/reports', methods: [apigw.HttpMethod.POST], integration: apiIntegration });
@@ -194,5 +199,15 @@ export class ApplicationStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'UserPoolId', { value: userPool.userPoolId });
     new cdk.CfnOutput(this, 'UserPoolClientId', { value: userPoolClient.userPoolClientId });
     new cdk.CfnOutput(this, 'TableName', { value: table.tableName });
+  }
+}
+
+function deployGitSha(): string {
+  const raw = process.env.GITHUB_SHA || process.env.GIT_SHA || process.env.AWS_COMMIT_ID;
+  if (raw) return raw.trim().slice(0, 7);
+  try {
+    return execSync('git rev-parse --short=7 HEAD', { encoding: 'utf8' }).trim();
+  } catch {
+    return 'unknown';
   }
 }

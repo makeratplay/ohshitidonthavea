@@ -87,6 +87,12 @@ export interface Statistics {
   publishedCount: number;
 }
 
+export interface DeployVersion {
+  environment: string;
+  gitSha: string;
+  deployedAt: string;
+}
+
 export interface VisitResponse {
   statistics: Statistics;
   counted: boolean;
